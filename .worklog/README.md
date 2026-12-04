@@ -65,3 +65,14 @@ Every decision must be traceable in your commits:
 - **Why:** Guarantees Kotlin foundations precede Android while keeping full `skills.json` compatibility and add/remove skill support.
 - **Agent's role:** Agent audited all 100 nodes in `skills.json`, implemented the pure engines, and proved the ordering with Vitest.
 - **Commits:** *(tagged `Decision: D4`)*
+
+### D5. Hybrid deterministic engine + cached Gemini mentor with offline fallback
+
+- **When:** day 2
+- **Area:** agent setup
+- **Context:** Pure LLM roadmaps hallucinate prerequisites, while real API calls can hit 429/timeouts during demos.
+- **Options considered:** Pure LLM roadmap and chat; deterministic gap/path engines + `@google/genai` mentor with SQLite cache and rule-based fallback.
+- **Choice:** Deterministic gap/path engines paired with `gemini-2.5-flash` (10s timeout, 1 retry, Zod validation, cache) and curated Dart-to-Kotlin offline fallback + `simulateAiFailure` toggle.
+- **Why:** Guarantees reproducible roadmaps and uninterrupted HTTP 200 UX even when Gemini fails or no key is provided.
+- **Agent's role:** Agent built `GeminiLlmProvider`, `MentorService`, offline Kotlin review heuristics, and mocked 429/outage integration tests.
+- **Commits:** *(tagged `Decision: D5`)*
