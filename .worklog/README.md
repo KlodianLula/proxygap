@@ -32,3 +32,36 @@ Every decision must be traceable in your commits:
 - **Agent's role:** Agent verified `STACK_TIERS.md` and `README.md` eligibility rules, recommended `TypeScript (Node.js)`, and locked in the stack config.
 - **Commits:** *(tagged `Decision: D1`)*
 - **Looking back:** Strong choice for maximizing code idiomaticity and test coverage.
+
+### D2. Select Fastify + Zod for Node.js/TypeScript backend
+
+- **When:** day 1
+- **Area:** architecture
+- **Context:** Needed an idiomatic TypeScript backend with strong input/output validation and fast integration testing.
+- **Options considered:** Express 4/5; Fastify + `fastify-type-provider-zod`; Hono; NestJS.
+- **Choice:** Fastify with Zod type provider and encapsulated route modules.
+- **Why:** Native Zod schema validation, Pino logging, and port-free `fastify.inject()` integration tests without NestJS boilerplate.
+- **Agent's role:** Agent configured Fastify + shared `@proxygap/shared` Zod schemas across workspaces.
+- **Commits:** *(tagged `Decision: D2`)*
+
+### D3. Use SQLite (better-sqlite3) + Drizzle ORM for zero-config persistence
+
+- **When:** day 1
+- **Area:** data
+- **Context:** Judges run the app locally from a fresh clone without Docker, external DB servers, or cloud secrets.
+- **Options considered:** SQLite + Drizzle ORM; PostgreSQL; Firebase Firestore; flat JSON file.
+- **Choice:** Local SQLite (`better-sqlite3`) + Drizzle ORM with automatic boot seeding and `:memory:` test DBs.
+- **Why:** Zero-config local startup, relational integrity for roadmap recalculations, and fast isolated Vitest suites.
+- **Agent's role:** Agent designed the normalized Drizzle schema and idempotent `skills.json` seed pipeline.
+- **Commits:** *(tagged `Decision: D3`)*
+
+### D4. Separate skills.json parent_id categorization from prerequisite edges
+
+- **When:** day 1
+- **Area:** domain
+- **Context:** `skills.json` (100 nodes) places `Kotlin(124)` under `Android(110)` and leaves `Kotlin` as a single leaf.
+- **Options considered:** Treat `parent_id` as prerequisites; replace `skills.json`; keep `skills.json` read-only and layer granular skills, `prerequisite_edges`, and `transfer_bridges`.
+- **Choice:** Preserve `skills.json` unchanged and layer pure deterministic `gap-engine` + `path-engine` (Kahn's topological sort + `AdaptationDiff`).
+- **Why:** Guarantees Kotlin foundations precede Android while keeping full `skills.json` compatibility and add/remove skill support.
+- **Agent's role:** Agent audited all 100 nodes in `skills.json`, implemented the pure engines, and proved the ordering with Vitest.
+- **Commits:** *(tagged `Decision: D4`)*
