@@ -1,3 +1,42 @@
+# ProxyGap — Dart-to-Kotlin Adaptive Learning Platform
+
+**Built in:** `TypeScript (Node.js)` (Fastify + Drizzle ORM + SQLite + `@google/genai` + React + Vite + Tailwind CSS + Vitest)
+
+ProxyGap helps a **Dart / Flutter** developer transition to **Kotlin** by computing deterministic transferable-skill gaps from `skills.json`, ordering prerequisite waves independently of taxonomy categories, tracking progress with live `AdaptationDiff` recalculation, and providing a Gemini-powered Contrastive AI Mentor with an automatic offline fallback.
+
+## Running Locally
+
+```bash
+cp .env.example .env   # Optional: set GEMINI_API_KEY (app works offline via deterministic fallback without it)
+npm install
+npm run dev            # Starts Fastify API (:3001) + Vite React UI (:5173)
+```
+
+Or run the production build from a single server:
+
+```bash
+npm run build
+npm start              # Serves API + built SPA on http://127.0.0.1:3001
+```
+
+## Running Automated Tests
+
+```bash
+npm run typecheck
+npm test               # Runs Vitest across shared, backend (fastify.inject + SQLite :memory:), and frontend (RTL)
+```
+
+## Five Core Capabilities + Extensions Implemented
+
+1. **Skill Profile:** Stores existing skills (`skills.json` + proficiency `0-4` + years of experience) and active transition goal.
+2. **Gap Analysis:** Computes `Covered`, `Quick Bridge`, `Adaptable`, and `Net-New Gap` from the 100-node `skills.json` graph + granular Kotlin overlay, with live add/remove skill controls.
+3. **Learning Path:** Topological wave ordering separating `skills.json` `parent_id` categorization (e.g., `Android -> Kotlin`) from real learning prerequisites.
+4. **Progress Check:** Step completion unlocks downstream skills, updates **Up Next**, and renders a live `AdaptationDiff` when skills or goals change.
+5. **Agent Feature (with Failure Resilience):** Contrastive Dart↔Kotlin explanations, exercises, and code reviews via `@google/genai` (`gemini-2.5-flash`) with SQLite caching and automatic deterministic fallback on missing key, 429, timeout, invalid JSON, or `Simulate AI Outage`.
+6. **Extensions:** Live Dart↔Kotlin Idiom Translator, Category-vs-Prerequisite Graph comparison, and 3-Question Calibration Micro-Quiz.
+
+---
+
 # Go beyond your stack  
 
 **Build learning paths in an unfamiliar stack**

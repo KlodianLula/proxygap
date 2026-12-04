@@ -17,7 +17,7 @@ Every decision must be traceable in your commits:
 | Interface (API, CLI, UI, other) | Web UI (React + Vite + Tailwind) + REST API |
 | Coding agent(s) and model(s) | Antigravity (Gemini) |
 | LLM used in the agent feature | Gemini API (`gemini-2.5-flash`) with deterministic offline fallback |
-| Extensions built, if any | Planned: Dart↔Kotlin Translator, Dependency Graph, Diagnostic Micro-Quiz |
+| Extensions built, if any | Dart↔Kotlin Idiom Translator, Category-vs-Prerequisite Graph, 3-Q Calibration Micro-Quiz |
 
 ## Decisions
 
@@ -76,3 +76,14 @@ Every decision must be traceable in your commits:
 - **Why:** Guarantees reproducible roadmaps and uninterrupted HTTP 200 UX even when Gemini fails or no key is provided.
 - **Agent's role:** Agent built `GeminiLlmProvider`, `MentorService`, offline Kotlin review heuristics, and mocked 429/outage integration tests.
 - **Commits:** *(tagged `Decision: D5`)*
+
+### D6. Accessible React + Tailwind UI with three tie-breaker extensions
+
+- **When:** day 2
+- **Area:** interface
+- **Context:** Judges verify all 5 core capabilities (including LLM failure handling) and use extensions to break ties.
+- **Options considered:** CLI-only interface; minimal dashboard without extensions; React + Vite + Tailwind UI using native `<dialog>`/`<search>`/`<table>` plus 3 focused extensions.
+- **Choice:** Four-tab React SPA (`Dashboard & Roadmap`, `Gap Analysis`, `Skill Profile`, `Extensions Lab`) with a native `<dialog>` AI Mentor drawer and one-click `Simulate AI Outage` toggle.
+- **Why:** Makes transfer credits, live `AdaptationDiff`, and fallback resilience visually unmistakable in a <=3 minute demo while following modern HTML accessibility standards.
+- **Agent's role:** Agent retrieved Modern Web Guidance patterns (`dialog`, `forms`, `accessibility`), built the React components, and verified flows with Vitest + React Testing Library.
+- **Commits:** *(tagged `Decision: D6`)*
