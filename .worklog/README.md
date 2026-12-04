@@ -30,7 +30,7 @@ Every decision must be traceable in your commits:
 - **Choice:** Build the full application in `TypeScript (Node.js)` while making Dart-to-Kotlin learning the core product domain.
 - **Why:** Confirmed eligible on Proxify dashboard; shared TypeScript contracts across backend/frontend unlock cleaner idiomatic code, deeper tests, and tie-breaker extensions within the 5-day window.
 - **Agent's role:** Agent verified `STACK_TIERS.md` and `README.md` eligibility rules, recommended `TypeScript (Node.js)`, and locked in the stack config.
-- **Commits:** *(tagged `Decision: D1`)*
+- **Commits:** `947117a`
 - **Looking back:** Strong choice for maximizing code idiomaticity and test coverage.
 
 ### D2. Select Fastify + Zod for Node.js/TypeScript backend
@@ -42,7 +42,8 @@ Every decision must be traceable in your commits:
 - **Choice:** Fastify with Zod type provider and encapsulated route modules.
 - **Why:** Native Zod schema validation, Pino logging, and port-free `fastify.inject()` integration tests without NestJS boilerplate.
 - **Agent's role:** Agent configured Fastify + shared `@proxygap/shared` Zod schemas across workspaces.
-- **Commits:** *(tagged `Decision: D2`)*
+- **Commits:** `c17c2c2`, `b55cd2f`
+- **Looking back:** Fastify + shared Zod types caught payload mismatches early and kept integration tests fast.
 
 ### D3. Use SQLite (better-sqlite3) + Drizzle ORM for zero-config persistence
 
@@ -53,7 +54,8 @@ Every decision must be traceable in your commits:
 - **Choice:** Local SQLite (`better-sqlite3`) + Drizzle ORM with automatic boot seeding and `:memory:` test DBs.
 - **Why:** Zero-config local startup, relational integrity for roadmap recalculations, and fast isolated Vitest suites.
 - **Agent's role:** Agent designed the normalized Drizzle schema and idempotent `skills.json` seed pipeline.
-- **Commits:** *(tagged `Decision: D3`)*
+- **Commits:** `c17c2c2`
+- **Looking back:** Boot-time SQLite seeding means zero external setup for reviewers.
 
 ### D4. Separate skills.json parent_id categorization from prerequisite edges
 
@@ -64,7 +66,8 @@ Every decision must be traceable in your commits:
 - **Choice:** Preserve `skills.json` unchanged and layer pure deterministic `gap-engine` + `path-engine` (Kahn's topological sort + `AdaptationDiff`).
 - **Why:** Guarantees Kotlin foundations precede Android while keeping full `skills.json` compatibility and add/remove skill support.
 - **Agent's role:** Agent audited all 100 nodes in `skills.json`, implemented the pure engines, and proved the ordering with Vitest.
-- **Commits:** *(tagged `Decision: D4`)*
+- **Commits:** `c17c2c2`
+- **Looking back:** Separating `parent_id` from prerequisites prevented the `Android -> Kotlin` inversion.
 
 ### D5. Hybrid deterministic engine + cached Gemini mentor with offline fallback
 
@@ -75,7 +78,8 @@ Every decision must be traceable in your commits:
 - **Choice:** Deterministic gap/path engines paired with `gemini-2.5-flash` (10s timeout, 1 retry, Zod validation, cache) and curated Dart-to-Kotlin offline fallback + `simulateAiFailure` toggle.
 - **Why:** Guarantees reproducible roadmaps and uninterrupted HTTP 200 UX even when Gemini fails or no key is provided.
 - **Agent's role:** Agent built `GeminiLlmProvider`, `MentorService`, offline Kotlin review heuristics, and mocked 429/outage integration tests.
-- **Commits:** *(tagged `Decision: D5`)*
+- **Commits:** `104189d`
+- **Looking back:** Having an explicit `simulateAiFailure` switch made resilience both unit-testable and demo-ready.
 
 ### D6. Accessible React + Tailwind UI with three tie-breaker extensions
 
@@ -86,4 +90,5 @@ Every decision must be traceable in your commits:
 - **Choice:** Four-tab React SPA (`Dashboard & Roadmap`, `Gap Analysis`, `Skill Profile`, `Extensions Lab`) with a native `<dialog>` AI Mentor drawer and one-click `Simulate AI Outage` toggle.
 - **Why:** Makes transfer credits, live `AdaptationDiff`, and fallback resilience visually unmistakable in a <=3 minute demo while following modern HTML accessibility standards.
 - **Agent's role:** Agent retrieved Modern Web Guidance patterns (`dialog`, `forms`, `accessibility`), built the React components, and verified flows with Vitest + React Testing Library.
-- **Commits:** *(tagged `Decision: D6`)*
+- **Commits:** `9eb1c49`
+- **Looking back:** Native `<dialog>` and semantic tables kept the UI clean and accessible without extra UI libraries.
