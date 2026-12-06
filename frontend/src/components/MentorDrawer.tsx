@@ -49,6 +49,7 @@ export function MentorDrawer({
     if (!open) return;
     setActiveTab('explain');
     setShowHint(false);
+    setCodeSubmission('');
     void loadMode('explain', false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, skillId, simulateAiFailure]);
@@ -384,7 +385,7 @@ export function MentorDrawer({
                 </div>
               </form>
 
-              {response?.data.recommendedNextStep && (
+              {!loading && response?.mode === 'coach' && response.data.recommendedNextStep && (
                 <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-4 text-sm text-indigo-950">
                   <div className="font-bold text-indigo-900">Recommended Next Step</div>
                   <p className="mt-1">{response.data.recommendedNextStep}</p>

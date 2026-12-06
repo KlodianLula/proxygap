@@ -33,6 +33,9 @@ function evaluateKotlinSubmissionOffline(
   const code = submission.trim();
   const traps: string[] = [];
 
+  if (/\/\/\s*TODO/i.test(code)) {
+    traps.push('Replace the `// TODO` placeholder with your Kotlin implementation before submitting.');
+  }
   if (/\bfinal\s+[A-Za-z0-9_?<>]+\s+[a-z]/m.test(code) || /\bfinal\s+[a-z]/m.test(code)) {
     traps.push('Detected Dart `final`—in Kotlin use `val` (read-only) or `var` (mutable).');
   }
@@ -58,6 +61,12 @@ function evaluateKotlinSubmissionOffline(
   }
   if (skillId === 5004 && !/\bsuspend\b|\bcoroutineScope\b|\basync\b|\bflow\b/.test(code)) {
     traps.push('Use `suspend`, `coroutineScope`, `async`, or `Flow` for structured concurrency.');
+  }
+  if (skillId === 5005 && !/\b(implementation|testImplementation|api)\s*\(/.test(code)) {
+    traps.push('Add a dependency entry such as `implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")`.');
+  }
+  if (skillId === 5006 && !/\b(routing|get|post|call\.respond|call\.receive)\b/.test(code)) {
+    traps.push('Include Ktor route DSL calls such as `call.receive<...>()` or `call.respond(...)`.');
   }
   if (skillId === 5007 && !/@Composable/.test(code) && !/\bremember\b/.test(code)) {
     traps.push('Annotate your UI function with `@Composable` and hold state with `remember { ... }`.');

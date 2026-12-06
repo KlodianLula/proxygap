@@ -5,6 +5,7 @@ import {
   Cpu,
   Layers,
   Map as MapIcon,
+  RotateCcw,
   Sparkles,
   User,
   X,
@@ -206,6 +207,16 @@ export function App() {
     );
   }
 
+  async function handleResetDemo() {
+    if (!profile) return;
+    const res = await api.resetProfile(profile.id);
+    setProfile(res.profile);
+    setGoals(res.goals);
+    setGapAnalysis(res.gapAnalysis);
+    setRoadmap(res.roadmap);
+    notify('Demo workspace reset to initial Dart → Kotlin state.');
+  }
+
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm font-medium text-slate-600">
@@ -304,6 +315,16 @@ export function App() {
             >
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
               AI Mentor
+            </button>
+
+            <button
+              type="button"
+              onClick={handleResetDemo}
+              title="Reset profile, goals, and roadmap back to starter Dart -> Kotlin demo state"
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              Reset
             </button>
           </div>
         </div>

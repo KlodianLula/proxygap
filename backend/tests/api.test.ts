@@ -88,6 +88,15 @@ describe('ProxyGap Core API routes', () => {
     expect(switched.roadmap.goalId).toBe(GOAL_KOTLIN_ANDROID_ID);
     expect(switched.diff.preservedCompleted).toContain('Kotlin Null Safety & Type System');
     expect(switched.diff.added).toContain('Jetpack Compose UI');
+
+    // Reset demo profile restores initial goal and 0 completed steps
+    const resetRes = await ctx.app.inject({
+      method: 'POST',
+      url: `/api/v1/profiles/${DEMO_PROFILE_ID}/reset`,
+    });
+    expect(resetRes.statusCode).toBe(200);
+    expect(resetRes.json().profile.activeGoalId).toBe('goal-kotlin-dev');
+    expect(resetRes.json().roadmap.completedCount).toBe(0);
   });
 
   it('updates profile skills and runs diagnostic quiz extension', async () => {

@@ -272,7 +272,7 @@ export function ExtensionsView({
               <svg
                 role="img"
                 aria-label="Interactive Dart-to-Kotlin transfer and prerequisite graph"
-                viewBox={`0 0 ${Math.max(720, 240 + waves.length * 210)} ${svgHeight}`}
+                viewBox={`0 0 ${Math.max(760, 240 + waves.length * 210 + 40)} ${svgHeight}`}
                 className="min-w-[680px] w-full"
               >
                 {/* Transfer bridges (cyan dashed) */}

@@ -35,6 +35,10 @@ npm test               # Runs Vitest across shared, backend (fastify.inject + SQ
 5. **Agent Feature (with Failure Resilience):** Contrastive Dart↔Kotlin explanations, exercises, and code reviews via `@google/genai` (`gemini-3.8-flash`, configurable via `GEMINI_MODEL`) with SQLite caching and automatic deterministic fallback on missing key, 429, timeout, invalid JSON, or `Simulate AI Outage`.
 6. **Extensions:** Live Dart↔Kotlin Idiom Translator, Category-vs-Prerequisite Graph comparison, and 3-Question Calibration Micro-Quiz.
 
+## How to Use ProxyGap
+
+See the complete **[User Guide & Feature Reference](docs/USER_GUIDE.md)** for step-by-step walkthroughs of all tabs, free Google AI Studio API key setup (no credit card required), demo reset instructions, and the `/api/v1` REST API contract.
+
 ---
 
 # Go beyond your stack  

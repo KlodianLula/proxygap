@@ -134,6 +134,18 @@ export const api = {
     );
   },
 
+  resetProfile(profileId = DEFAULT_PROFILE_ID): Promise<{
+    profile: DeveloperProfile;
+    goals: LearningGoal[];
+    gapAnalysis: GapAnalysisResult;
+    roadmap: RoadmapResult;
+  }> {
+    return requestJson(`/api/v1/profiles/${profileId}/reset`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    });
+  },
+
   mentorExplain(profileId: string, skillId: number, forceRefresh = false): Promise<MentorResponse> {
     return requestJson<MentorResponse>('/api/v1/mentor/explain', {
       method: 'POST',

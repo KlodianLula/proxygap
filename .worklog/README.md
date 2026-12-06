@@ -102,5 +102,17 @@ Every decision must be traceable in your commits:
 - **Choice:** Upgraded all four UI views with SVG readiness ring, stacked gap bars, expandable diffs with Copy buttons, interactive SVG graph toggle, expanded RTL tests, and `gemini-3.8-flash` default.
 - **Why:** Makes ProxyGap's transfer-first differentiation visually obvious in seconds and works with Google AI Studio's no-card free tier.
 - **Agent's role:** Agent retrieved `css-layout` guidance, redesigned components, expanded tests, and scrubbed the exported session log.
-- **Commits:** *(tagged `Decision: D7`)*
+- **Commits:** `7ca20b9`
 - **Looking back:** Visual clarity and interactive graph inspection dramatically improved the demo flow.
+
+### D8. Fix Vite browserslist sandbox lookup, tighten offline review, and add user guide
+
+- **When:** day 3
+- **Area:** tooling, testing, documentation
+- **Context:** Live browser inspection revealed `browserslist` walking past the workspace (`EPERM`), stale `coach` flash in the drawer, `// TODO` starter code passing offline review, and the need for complete feature docs and a demo reset button.
+- **Options considered:** Patch only Vite; fix Vite (`browserslist` + `babelrc: false`), add `// TODO` rejection, add `POST /api/v1/profiles/:id/reset`, and write `docs/USER_GUIDE.md`.
+- **Choice:** Shipped all four fixes alongside automated tests for `// TODO` rejection and profile reset.
+- **Why:** Ensures reliable local startup for judges, accurate offline code reviews, one-click demo resets, and clear feature documentation.
+- **Agent's role:** Agent inspected Chrome DevTools video recordings, identified and fixed the bugs, and verified with `npm run build && npm test`.
+- **Commits:** *(tagged `Decision: D8`)*
+- **Looking back:** Live browser recordings caught subtle UX and heuristic bugs unit mocks alone missed.

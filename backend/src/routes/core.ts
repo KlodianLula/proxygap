@@ -19,6 +19,11 @@ import {
   skills,
 } from '../db/schema.js';
 import {
+  DEMO_PROFILE_ID,
+  GOAL_KOTLIN_DEV_ID,
+  seedDatabase,
+} from '../db/seed.js';
+import {
   computeGapAnalysis,
   getGoalById,
   getGoalsWithSkills,
@@ -401,6 +406,35 @@ export function registerCoreRoutes(
         gapAnalysis: computeGapAnalysis(db, id),
         roadmap: rec?.roadmap ?? null,
         diff: rec?.diff ?? null,
+      };
+    },
+  );
+
+  r.post(
+    '/api/v1/profiles/:id/reset',
+    {
+      schema: {
+        params: z.object({ id: z.string().min(1) }),
+      },
+    },
+    async (request, reply) => {
+      const { id } = request.params;
+      if (id !== DEMO_PROFILE_ID) {
+        return reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Profile not found' } });
+      }
+      db.delete(profiles).where(eq(profiles.id, id)).run();
+      db.delete(goalSkills).where(eq(goalSkills.isCustomAdded, 1)).run();
+      seedDatabase(db);
+      db.update(profiles)
+        .set({ activeGoalId: GOAL_KOTLIN_DEV_ID })
+        .where(eq(profiles.id, id))
+        .run();
+
+      return {
+        profile: getProfileRecord(db, id),
+        goals: getGoalsWithSkills(db),
+        gapAnalysis: computeGapAnalysis(db, id),
+        roadmap: getRoadmap(db, id),
       };
     },
   );
