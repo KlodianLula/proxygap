@@ -90,7 +90,11 @@ describe('AI Mentor resilience and fallback', () => {
     expect(reviewRes.statusCode).toBe(200);
     expect(reviewRes.json().degraded).toBe(true);
     expect(reviewRes.json().data.reviewPassed).toBe(false);
-    expect(reviewRes.json().data.reviewFeedback).toContain('Elvis operator');
+    const reviewIssues = reviewRes.json().data.structuredReview.issues as Array<{
+      explanation: string;
+    }>;
+    expect(reviewIssues.some((i) => i.explanation.includes('`?:`'))).toBe(true);
+    expect(reviewIssues.some((i) => i.explanation.includes('`val`'))).toBe(true);
 
     // Untouched starter code containing // TODO must never pass offline review
     const todoRes = await ctx.app.inject({
@@ -105,9 +109,9 @@ describe('AI Mentor resilience and fallback', () => {
     });
     expect(todoRes.statusCode).toBe(200);
     expect(todoRes.json().data.reviewPassed).toBe(false);
-    expect(todoRes.json().data.reviewFeedback).toContain('TODO');
+    expect(todoRes.json().data.structuredReview.issues[0].title).toContain('TODO');
 
-    // Standalone Kotlin snippet with inclusive 0..items.size off-by-one bug is caught with detailed findings + fix
+    // Standalone Kotlin snippet with inclusive 0..items.size off-by-one bug + var loop applies all fixes
     const rangeBugRes = await ctx.app.inject({
       method: 'POST',
       url: '/api/v1/mentor/review',
@@ -130,10 +134,14 @@ describe('AI Mentor resilience and fallback', () => {
       },
     });
     expect(rangeBugRes.statusCode).toBe(200);
-    expect(rangeBugRes.json().data.reviewPassed).toBe(false);
-    expect(rangeBugRes.json().data.reviewFeedback).toContain('IndexOutOfBoundsException');
-    expect(rangeBugRes.json().data.kotlinCode).toContain('0 until items.size');
-    expect(rangeBugRes.json().data.gotchas.length).toBeGreaterThanOrEqual(2);
+    const sr = rangeBugRes.json().data.structuredReview;
+    expect(sr.passed).toBe(false);
+    expect(sr.issues.some((i: { category: string }) => i.category === 'Runtime Bug')).toBe(true);
+    expect(sr.issues.some((i: { category: string }) => i.category === 'Idiomatic Kotlin')).toBe(
+      true,
+    );
+    expect(sr.correctedCode).toContain('items.sumOf');
+    expect(sr.correctedCode).not.toContain('0..items.size');
   });
 
   it('engages fallback immediately when simulateAiFailure is toggled on', async () => {
@@ -234,5 +242,42 @@ describe('AI Mentor resilience and fallback', () => {
     expect(
       fallbackRes.json().roadmap.steps.some((s: { skillId: number }) => s.skillId === 14),
     ).toBe(true);
+  });
+
+  it('uses rubric-driven StructuredReviewSchema when Gemini reviews code live', async () => {
+    const reviewProvider: LlmProvider = {
+      isConfigured: true,
+      async generateJson<T>(_prompt: string, schema: z.ZodType<T>): Promise<T> {
+        return schema.parse({
+          passed: false,
+          headline: 'Found 1 Runtime Bug',
+          issues: [
+            {
+              category: 'Runtime Bug',
+              title: 'Off-by-one inclusive range',
+              explanation: '`0..items.size` throws IndexOutOfBoundsException.',
+            },
+          ],
+          correctedCode: 'fun calculateTotal(items: List<CartItem>): Double = items.sumOf { maxOf(0.0, it.price - (it.discount ?: 0.0)) }',
+          dartKotlinContrast: 'Dart uses `for (var i = 0; i < items.length; i++)`, whereas Kotlin `0..size` is inclusive.',
+        });
+      },
+    };
+
+    ctx = await buildApp({ databasePath: ':memory:', llmProvider: reviewProvider });
+    const res = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/v1/mentor/review',
+      payload: {
+        profileId: DEMO_PROFILE_ID,
+        skillId: 5001,
+        prompt: 'Review code',
+        submission: 'for (i in 0..items.size) { println(items[i]) }',
+      },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().source).toBe('gemini');
+    expect(res.json().data.structuredReview.headline).toBe('Found 1 Runtime Bug');
+    expect(res.json().data.structuredReview.issues[0].category).toBe('Runtime Bug');
   });
 });

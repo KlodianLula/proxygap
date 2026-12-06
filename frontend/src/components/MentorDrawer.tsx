@@ -385,18 +385,19 @@ export function MentorDrawer({
                     className={`rounded-xl border p-4 ${
                       response.data.reviewPassed
                         ? 'border-emerald-300 bg-emerald-50 text-emerald-950'
-                        : 'border-amber-300 bg-amber-50 text-amber-950'
+                        : 'border-rose-300 bg-rose-50 text-rose-950'
                     }`}
                   >
                     <div className="flex items-center gap-2 font-bold">
                       <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                      {response.data.reviewPassed
-                        ? 'Passed Idiom Check!'
-                        : 'Issues Found — Review Breakdown'}
+                      {response.data.structuredReview?.headline ?? response.data.reviewFeedback}
                     </div>
-                    <p className="mt-1.5 text-sm leading-relaxed">
-                      {response.data.reviewFeedback}
-                    </p>
+                    {response.data.structuredReview &&
+                      response.data.reviewFeedback !== response.data.structuredReview.headline && (
+                        <p className="mt-1.5 text-sm leading-relaxed">
+                          {response.data.reviewFeedback}
+                        </p>
+                      )}
                     {response.data.reviewPassed && (
                       <button
                         type="button"
@@ -408,32 +409,79 @@ export function MentorDrawer({
                     )}
                   </div>
 
-                  {response.data.gotchas.length > 0 && (
-                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                  {response.data.structuredReview &&
+                  response.data.structuredReview.issues.length > 0 ? (
+                    <div className="space-y-2.5">
                       <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                        Detailed Findings &amp; Improvements
+                        Issues &amp; Idiom Audit ({response.data.structuredReview.issues.length})
                       </h3>
-                      <ul className="mt-2 list-disc space-y-1.5 pl-5 text-xs leading-relaxed text-slate-800">
-                        {response.data.gotchas.map((g, idx) => (
-                          <li key={idx}>{g}</li>
-                        ))}
+                      <ul className="space-y-2.5">
+                        {response.data.structuredReview.issues.map((issue, idx) => {
+                          const catStyle =
+                            issue.category === 'Runtime Bug'
+                              ? 'border-rose-200 bg-rose-100 text-rose-800'
+                              : issue.category === 'Dart Carry-Over Trap'
+                                ? 'border-amber-200 bg-amber-100 text-amber-900'
+                                : 'border-indigo-200 bg-indigo-100 text-indigo-800';
+                          return (
+                            <li
+                              key={idx}
+                              className="rounded-xl border border-slate-200 bg-slate-50 p-3.5"
+                            >
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span
+                                  className={`rounded-full border px-2 py-0.5 text-[11px] font-bold ${catStyle}`}
+                                >
+                                  {issue.category}
+                                </span>
+                                <span className="text-sm font-bold text-slate-900">
+                                  {issue.title}
+                                </span>
+                              </div>
+                              <p className="mt-1.5 text-xs leading-relaxed text-slate-700">
+                                {issue.explanation}
+                              </p>
+                            </li>
+                          );
+                        })}
                       </ul>
                     </div>
+                  ) : (
+                    response.data.gotchas.length > 0 &&
+                    !response.data.reviewPassed && (
+                      <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                          Detailed Findings
+                        </h3>
+                        <ul className="mt-2 list-disc space-y-1.5 pl-5 text-xs leading-relaxed text-slate-800">
+                          {response.data.gotchas.map((g, idx) => (
+                            <li key={idx}>{g}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )
                   )}
 
-                  {response.data.kotlinCode && (
+                  {(response.data.structuredReview?.correctedCode ?? response.data.kotlinCode) && (
                     <CodeSnippetCard
-                      label="Corrected / Idiomatic Kotlin"
+                      label="Refactored Idiomatic Kotlin"
                       accent="kotlin"
-                      code={response.data.kotlinCode}
+                      code={
+                        response.data.structuredReview?.correctedCode ?? response.data.kotlinCode
+                      }
                     />
                   )}
 
-                  {(response.data.dartComparison || response.data.kotlinExplanation) && (
-                    <div className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/60 p-4 text-xs leading-relaxed text-indigo-950">
-                      <h3 className="font-bold text-indigo-900">Dart ↔ Kotlin Contrast</h3>
-                      {response.data.dartComparison && <p>{response.data.dartComparison}</p>}
-                      {response.data.kotlinExplanation && <p>{response.data.kotlinExplanation}</p>}
+                  {(response.data.structuredReview?.dartKotlinContrast ??
+                    response.data.dartComparison) && (
+                    <div className="space-y-1.5 rounded-xl border border-indigo-200 bg-indigo-50/60 p-4 text-xs leading-relaxed text-indigo-950">
+                      <h3 className="font-bold text-indigo-900">
+                        Dart ↔ Kotlin Contrast ({skillName})
+                      </h3>
+                      <p>
+                        {response.data.structuredReview?.dartKotlinContrast ??
+                          response.data.dartComparison}
+                      </p>
                     </div>
                   )}
                 </div>

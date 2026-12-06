@@ -237,6 +237,29 @@ export const MentorCoachBodySchema = z.object({
   question: z.string().trim().min(1).max(2000).optional(),
 });
 
+export const ReviewIssueCategorySchema = z.enum([
+  'Runtime Bug',
+  'Dart Carry-Over Trap',
+  'Idiomatic Kotlin',
+]);
+export type ReviewIssueCategory = z.infer<typeof ReviewIssueCategorySchema>;
+
+export const ReviewIssueSchema = z.object({
+  category: ReviewIssueCategorySchema,
+  title: z.string(),
+  explanation: z.string(),
+});
+export type ReviewIssue = z.infer<typeof ReviewIssueSchema>;
+
+export const StructuredReviewSchema = z.object({
+  passed: z.boolean(),
+  headline: z.string(),
+  issues: z.array(ReviewIssueSchema),
+  correctedCode: z.string(),
+  dartKotlinContrast: z.string(),
+});
+export type StructuredReview = z.infer<typeof StructuredReviewSchema>;
+
 export const MentorPayloadSchema = z.object({
   title: z.string(),
   mentalModelAnchor: z.string(),
@@ -250,6 +273,7 @@ export const MentorPayloadSchema = z.object({
   hint: z.string().optional(),
   reviewPassed: z.boolean().optional(),
   reviewFeedback: z.string().optional(),
+  structuredReview: StructuredReviewSchema.optional(),
   recommendedNextStep: z.string().optional(),
 });
 export type MentorPayload = z.infer<typeof MentorPayloadSchema>;
