@@ -106,6 +106,34 @@ describe('AI Mentor resilience and fallback', () => {
     expect(todoRes.statusCode).toBe(200);
     expect(todoRes.json().data.reviewPassed).toBe(false);
     expect(todoRes.json().data.reviewFeedback).toContain('TODO');
+
+    // Standalone Kotlin snippet with inclusive 0..items.size off-by-one bug is caught with detailed findings + fix
+    const rangeBugRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/v1/mentor/review',
+      payload: {
+        profileId: DEMO_PROFILE_ID,
+        skillId: 5001,
+        prompt: 'Null safety exercise',
+        submission: [
+          'data class CartItem(val name: String, val price: Double, val discount: Double?)',
+          'fun calculateTotal(items: List<CartItem>): Double {',
+          '  var total = 0.0',
+          '  for (i in 0..items.size) {',
+          '    val item = items[i]',
+          '    val finalPrice = item.price - (item.discount ?: 0.0)',
+          '    if (finalPrice > 0) total += finalPrice',
+          '  }',
+          '  return total',
+          '}',
+        ].join('\n'),
+      },
+    });
+    expect(rangeBugRes.statusCode).toBe(200);
+    expect(rangeBugRes.json().data.reviewPassed).toBe(false);
+    expect(rangeBugRes.json().data.reviewFeedback).toContain('IndexOutOfBoundsException');
+    expect(rangeBugRes.json().data.kotlinCode).toContain('0 until items.size');
+    expect(rangeBugRes.json().data.gotchas.length).toBeGreaterThanOrEqual(2);
   });
 
   it('engages fallback immediately when simulateAiFailure is toggled on', async () => {

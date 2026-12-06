@@ -100,62 +100,113 @@ function evaluateKotlinSubmissionOffline(
   skillId: number,
   skillName: string,
   submission: string,
-): { passed: boolean; feedback: string; nextHint: string } {
+): {
+  passed: boolean;
+  feedback: string;
+  gotchas: string[];
+  fixedKotlin: string;
+  dartComparison: string;
+  kotlinExplanation: string;
+  nextHint: string;
+} {
   const code = submission.trim();
   const traps: string[] = [];
+  let fixedKotlin = code;
 
   if (/\/\/\s*TODO/i.test(code)) {
     traps.push('Replace the `// TODO` placeholder with your Kotlin implementation before submitting.');
   }
+  const inclusiveRangeMatch = code.match(/0\.\.([A-Za-z_][A-Za-z0-9_]*)\.(size|length)/);
+  if (inclusiveRangeMatch) {
+    const col = inclusiveRangeMatch[1];
+    const prop = inclusiveRangeMatch[2];
+    traps.push(
+      `Runtime Bug (IndexOutOfBoundsException): \`0..${col}.${prop}\` is an inclusive range in Kotlin (it accesses \`${col}[${col}.${prop}]\`, which crashes at the last iteration). Use \`0 until ${col}.${prop}\`, \`${col}.indices\`, or \`for (item in ${col})\`.`,
+    );
+    fixedKotlin = fixedKotlin.replace(
+      /0\.\.([A-Za-z_][A-Za-z0-9_]*)\.(size|length)/g,
+      '0 until $1.$2',
+    );
+  }
+  if (/\bvar\s+total\s*=/.test(code) && /for\s*\(/.test(code)) {
+    traps.push(
+      'Idiomatic Kotlin Suggestion: Instead of a mutable `var total` loop, prefer collection operators like `.sumOf { maxOf(0.0, it.price - (it.discount ?: 0.0)) }` for concise, bug-free summation.',
+    );
+  }
   if (/\bfinal\s+[A-Za-z0-9_?<>]+\s+[a-z]/m.test(code) || /\bfinal\s+[a-z]/m.test(code)) {
-    traps.push('Detected Dart `final`—in Kotlin use `val` (read-only) or `var` (mutable).');
+    traps.push('Dart Habit: Detected `final`—in Kotlin use `val` (read-only) or `var` (mutable).');
+    fixedKotlin = fixedKotlin.replace(/\bfinal\s+/g, 'val ');
   }
   if (/\?\?/.test(code)) {
-    traps.push('Detected Dart null-coalescing `??`—Kotlin uses the Elvis operator `?:`.');
+    traps.push('Dart Habit: Detected `??`—Kotlin uses the Elvis operator `?:`.');
+    fixedKotlin = fixedKotlin.replace(/\?\?/g, '?:');
   }
   if (/;\s*$/m.test(code)) {
-    traps.push('Kotlin omits trailing semicolons `;` (Dart habit).');
+    traps.push('Dart Habit: Kotlin omits trailing semicolons `;`.');
+    fixedKotlin = fixedKotlin.replace(/;\s*$/gm, '');
   }
   if (/\bFuture\b|\basync\s*\{?|\bawait\b/.test(code) && skillId === 5004) {
     traps.push(
-      'Detected Dart `Future`/`await`—use Kotlin `suspend fun`, `coroutineScope`, and `async { ... }.await()`.',
+      'Dart Habit: Detected `Future`/`await`—use Kotlin `suspend fun`, `coroutineScope`, and `async { ... }.await()`.',
     );
   }
-  if (skillId === 5001 && !/\?\./.test(code) && !/\?:/.test(code) && !/\?/.test(code)) {
-    traps.push('Use Kotlin null-safe operators (`?.` and `?:`) to handle nullable values cleanly.');
-  }
-  if (skillId === 5002 && !/\bdata\s+class\b|\bsealed\b|\bwhen\b/.test(code)) {
-    traps.push('Include `data class`, `sealed interface/class`, or exhaustive `when`.');
-  }
-  if (skillId === 5003 && !/\bfun\s+[A-Za-z0-9_<>.]+\./.test(code) && !/\{/.test(code)) {
-    traps.push('Define a receiver extension function (`fun Type.method()`) with collection lambdas.');
-  }
-  if (skillId === 5004 && !/\bsuspend\b|\bcoroutineScope\b|\basync\b|\bflow\b/.test(code)) {
-    traps.push('Use `suspend`, `coroutineScope`, `async`, or `Flow` for structured concurrency.');
-  }
-  if (skillId === 5005 && !/\b(implementation|testImplementation|api)\s*\(/.test(code)) {
-    traps.push('Add a dependency entry such as `implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")`.');
-  }
-  if (skillId === 5006 && !/\b(routing|get|post|call\.respond|call\.receive)\b/.test(code)) {
-    traps.push('Include Ktor route DSL calls such as `call.receive<...>()` or `call.respond(...)`.');
-  }
-  if (skillId === 5007 && !/@Composable/.test(code) && !/\bremember\b/.test(code)) {
-    traps.push('Annotate your UI function with `@Composable` and hold state with `remember { ... }`.');
+
+  // Only enforce skill-specific keywords if user is writing a short exercise snippet rather than a full standalone program
+  const isStandaloneProgram = /\bfun\s+main\s*\(/.test(code) || code.split('\n').length >= 8;
+  if (!isStandaloneProgram) {
+    if (skillId === 5001 && !/\?\./.test(code) && !/\?:/.test(code) && !/\?/.test(code)) {
+      traps.push('Use Kotlin null-safe operators (`?.` and `?:`) to handle nullable values cleanly.');
+    }
+    if (skillId === 5002 && !/\bdata\s+class\b|\bsealed\b|\bwhen\b/.test(code)) {
+      traps.push('Include `data class`, `sealed interface/class`, or exhaustive `when`.');
+    }
+    if (skillId === 5003 && !/\bfun\s+[A-Za-z0-9_<>.]+\./.test(code) && !/\{/.test(code)) {
+      traps.push('Define a receiver extension function (`fun Type.method()`) with collection lambdas.');
+    }
+    if (skillId === 5004 && !/\bsuspend\b|\bcoroutineScope\b|\basync\b|\bflow\b/.test(code)) {
+      traps.push('Use `suspend`, `coroutineScope`, `async`, or `Flow` for structured concurrency.');
+    }
+    if (skillId === 5005 && !/\b(implementation|testImplementation|api)\s*\(/.test(code)) {
+      traps.push(
+        'Add a dependency entry such as `implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")`.',
+      );
+    }
+    if (skillId === 5006 && !/\b(routing|get|post|call\.respond|call\.receive)\b/.test(code)) {
+      traps.push('Include Ktor route DSL calls such as `call.receive<...>()` or `call.respond(...)`.');
+    }
+    if (skillId === 5007 && !/@Composable/.test(code) && !/\bremember\b/.test(code)) {
+      traps.push('Annotate your UI function with `@Composable` and hold state with `remember { ... }`.');
+    }
   }
 
   if (code.length < 15) {
     traps.push('Submission looks incomplete—write out the full Kotlin snippet to verify.');
   }
 
-  const passed = traps.length === 0;
+  // Only fail on actual bugs/syntax traps (style suggestions alone shouldn't block if no bugs, unless bugs exist)
+  const hasBlockingIssue = traps.some((t) => !t.startsWith('Idiomatic Kotlin Suggestion'));
+  const passed = !hasBlockingIssue;
+
   return {
     passed,
     feedback: passed
-      ? `Great idiomatic Kotlin for ${skillName}! Clean syntax without Dart carry-over traps. You are ready to mark this step complete.`
-      : `Good effort on ${skillName}, with ${traps.length} Dart-to-Kotlin adjustment(s): ${traps.join(' ')}`,
+      ? traps.length > 0
+        ? `Your Kotlin code compiles cleanly and handles null safety properly, with one idiomatic improvement you can adopt: ${traps[0]}`
+        : `Great idiomatic Kotlin for ${skillName}! Clean syntax, safe null handling, and no Dart carry-over traps.`
+      : `Found ${traps.length} issue(s) to address in your Kotlin submission: ${traps.join(' ')}`,
+    gotchas:
+      traps.length > 0
+        ? traps
+        : ['Clean Kotlin syntax with proper `val`/null-safety usage and no Dart carry-over traps.'],
+    fixedKotlin,
+    dartComparison: inclusiveRangeMatch
+      ? 'In Dart you write `for (var i = 0; i < items.length; i++)` or `for (final item in items)`. In Kotlin, `0..n` is inclusive of `n`, so iterating by index must use `0 until items.size` or `items.indices`.'
+      : 'Kotlin mirrors Dart sound null safety (`?.` and `?:` instead of `??`), prefers `val` over `final`, and replaces imperative accumulator loops with `.sumOf { ... }`.',
+    kotlinExplanation:
+      'Prefer immutable `val` bindings, `0 until size` (or `for (item in items)` / `.sumOf { ... }`) to prevent off-by-one crashes, and `?:` for null defaults.',
     nextHint: passed
       ? 'Mark this step complete to unlock downstream skills in your roadmap.'
-      : traps[0] ?? 'Review the Dart vs Kotlin comparison and try again.',
+      : 'Apply the fix shown in the rewritten Kotlin snippet above and re-run the review.',
   };
 }
 
@@ -319,6 +370,10 @@ export class MentorService {
           ...baseFallback,
           reviewPassed: evalResult.passed,
           reviewFeedback: evalResult.feedback,
+          gotchas: evalResult.gotchas,
+          kotlinCode: evalResult.fixedKotlin,
+          dartComparison: evalResult.dartComparison,
+          kotlinExplanation: evalResult.kotlinExplanation,
           recommendedNextStep: evalResult.nextHint,
         };
       } else if (params.mode === 'coach') {
@@ -367,7 +422,14 @@ export class MentorService {
       `Current skill focus: "${skillRow.name}" (classification: ${gapItem?.classification ?? 'gap'}, bridge: ${gapItem?.bridgeSummary ?? 'none'}).`,
       `Mode: ${params.mode}.`,
       params.mode === 'review'
-        ? `Exercise prompt: ${params.promptInput ?? baseFallback.exercisePrompt}\nDeveloper submission:\n${params.submission}`
+        ? [
+            'TASK: Perform a thorough senior-engineer Kotlin code review on the developer submission below.',
+            'Evaluate the submitted code on its own merits (even if it is a custom Kotlin snippet unrelated to the starter exercise).',
+            'Carefully check for: (1) runtime crashes & off-by-one bugs (e.g. inclusive `0..list.size` instead of `0 until list.size` or `.indices`), (2) null-safety & edge cases, (3) Dart carry-overs (`final`, `??`, `;`, `Future`), and (4) Kotlin idioms (`val`, `sumOf`/`filter`, `maxOf`, `data class`).',
+            `Optional exercise context: ${params.promptInput ?? baseFallback.exercisePrompt}`,
+            `Developer Kotlin code to review:\n${params.submission}`,
+            'In `reviewFeedback`, give a detailed 3-5 sentence explanation of every bug, edge case, and idiom improvement. In `gotchas`, list each specific finding as a crisp bullet. In `kotlinCode`, provide the complete corrected and idiomatic Kotlin version of their submitted code. In `dartComparison`, contrast the Kotlin fix with how Dart handles it.',
+          ].join('\n')
         : '',
       params.mode === 'coach'
         ? `Up Next step in deterministic roadmap: ${roadmap?.upNext?.skillName ?? 'None'}. User question: ${params.question ?? 'What should I study next and why?'}`

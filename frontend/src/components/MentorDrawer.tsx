@@ -355,8 +355,12 @@ export function MentorDrawer({
                   </div>
                 </div>
                 <p className="text-xs text-slate-600">
-                  {response?.data.exercisePrompt ??
-                    `Write an idiomatic Kotlin snippet for ${skillName}.`}
+                  Paste your solution to{' '}
+                  <span className="font-medium text-slate-800">
+                    {response?.data.exercisePrompt ?? skillName}
+                  </span>{' '}
+                  — or paste any Kotlin snippet you want audited for bugs, null safety, and Dart
+                  carry-overs.
                 </p>
                 <textarea
                   id="kotlin-code-review"
@@ -375,27 +379,62 @@ export function MentorDrawer({
                 </button>
               </form>
 
-              {response?.mode === 'review' && response.data.reviewFeedback && (
-                <div
-                  className={`rounded-xl border p-4 ${
-                    response.data.reviewPassed
-                      ? 'border-emerald-300 bg-emerald-50 text-emerald-950'
-                      : 'border-amber-300 bg-amber-50 text-amber-950'
-                  }`}
-                >
-                  <div className="flex items-center gap-2 font-bold">
-                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                    {response.data.reviewPassed ? 'Passed Idiom Check!' : 'Needs Kotlin Adjustments'}
+              {!loading && response?.mode === 'review' && response.data.reviewFeedback && (
+                <div className="space-y-4">
+                  <div
+                    className={`rounded-xl border p-4 ${
+                      response.data.reviewPassed
+                        ? 'border-emerald-300 bg-emerald-50 text-emerald-950'
+                        : 'border-amber-300 bg-amber-50 text-amber-950'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 font-bold">
+                      <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                      {response.data.reviewPassed
+                        ? 'Passed Idiom Check!'
+                        : 'Issues Found — Review Breakdown'}
+                    </div>
+                    <p className="mt-1.5 text-sm leading-relaxed">
+                      {response.data.reviewFeedback}
+                    </p>
+                    {response.data.reviewPassed && (
+                      <button
+                        type="button"
+                        onClick={() => onCompleteSkillStep(skillId)}
+                        className="mt-3 rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
+                      >
+                        Mark Roadmap Step Complete
+                      </button>
+                    )}
                   </div>
-                  <p className="mt-1 text-sm">{response.data.reviewFeedback}</p>
-                  {response.data.reviewPassed && (
-                    <button
-                      type="button"
-                      onClick={() => onCompleteSkillStep(skillId)}
-                      className="mt-3 rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
-                    >
-                      Mark Roadmap Step Complete
-                    </button>
+
+                  {response.data.gotchas.length > 0 && (
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                        Detailed Findings &amp; Improvements
+                      </h3>
+                      <ul className="mt-2 list-disc space-y-1.5 pl-5 text-xs leading-relaxed text-slate-800">
+                        {response.data.gotchas.map((g, idx) => (
+                          <li key={idx}>{g}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {response.data.kotlinCode && (
+                    <CodeSnippetCard
+                      label="Corrected / Idiomatic Kotlin"
+                      accent="kotlin"
+                      code={response.data.kotlinCode}
+                    />
+                  )}
+
+                  {(response.data.dartComparison || response.data.kotlinExplanation) && (
+                    <div className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/60 p-4 text-xs leading-relaxed text-indigo-950">
+                      <h3 className="font-bold text-indigo-900">Dart ↔ Kotlin Contrast</h3>
+                      {response.data.dartComparison && <p>{response.data.dartComparison}</p>}
+                      {response.data.kotlinExplanation && <p>{response.data.kotlinExplanation}</p>}
+                    </div>
                   )}
                 </div>
               )}
