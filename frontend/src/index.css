@@ -1,8 +1,15 @@
 @import "tailwindcss";
 
 :where(a, button, input, select, textarea):focus-visible {
-  outline: 2px solid #4f46e5;
+  outline: 2px solid #6366f1;
   outline-offset: 2px;
+}
+
+dialog.mentor-dialog {
+  margin: 0;
+  margin-inline-start: auto;
+  block-size: 100dvh;
+  max-block-size: 100dvh;
 }
 
 dialog:modal {
@@ -12,5 +19,12 @@ dialog:modal {
 dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
-  background: rgb(15 23 42 / 0.5);
+  background: rgb(2 6 23 / 0.65);
+  backdrop-filter: blur(2px);
+}
+
+.scroll-region {
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
 }

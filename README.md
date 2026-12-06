@@ -32,7 +32,7 @@ npm test               # Runs Vitest across shared, backend (fastify.inject + SQ
 2. **Gap Analysis:** Computes `Covered`, `Quick Bridge`, `Adaptable`, and `Net-New Gap` from the 100-node `skills.json` graph + granular Kotlin overlay, with live add/remove skill controls.
 3. **Learning Path:** Topological wave ordering separating `skills.json` `parent_id` categorization (e.g., `Android -> Kotlin`) from real learning prerequisites.
 4. **Progress Check:** Step completion unlocks downstream skills, updates **Up Next**, and renders a live `AdaptationDiff` when skills or goals change.
-5. **Agent Feature (with Failure Resilience):** Contrastive Dart↔Kotlin explanations, exercises, and code reviews via `@google/genai` (`gemini-2.5-flash`) with SQLite caching and automatic deterministic fallback on missing key, 429, timeout, invalid JSON, or `Simulate AI Outage`.
+5. **Agent Feature (with Failure Resilience):** Contrastive Dart↔Kotlin explanations, exercises, and code reviews via `@google/genai` (`gemini-3.8-flash`, configurable via `GEMINI_MODEL`) with SQLite caching and automatic deterministic fallback on missing key, 429, timeout, invalid JSON, or `Simulate AI Outage`.
 6. **Extensions:** Live Dart↔Kotlin Idiom Translator, Category-vs-Prerequisite Graph comparison, and 3-Question Calibration Micro-Quiz.
 
 ---

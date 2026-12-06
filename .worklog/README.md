@@ -16,7 +16,7 @@ Every decision must be traceable in your commits:
 | Stack you built in | TypeScript (Node.js) |
 | Interface (API, CLI, UI, other) | Web UI (React + Vite + Tailwind) + REST API |
 | Coding agent(s) and model(s) | Antigravity (Gemini) |
-| LLM used in the agent feature | Gemini API (`gemini-2.5-flash`) with deterministic offline fallback |
+| LLM used in the agent feature | Gemini API (`gemini-3.8-flash`) with deterministic offline fallback |
 | Extensions built, if any | Dart↔Kotlin Idiom Translator, Category-vs-Prerequisite Graph, 3-Q Calibration Micro-Quiz |
 
 ## Decisions
@@ -92,3 +92,15 @@ Every decision must be traceable in your commits:
 - **Agent's role:** Agent retrieved Modern Web Guidance patterns (`dialog`, `forms`, `accessibility`), built the React components, and verified flows with Vitest + React Testing Library.
 - **Commits:** `9eb1c49`
 - **Looking back:** Native `<dialog>` and semantic tables kept the UI clean and accessible without extra UI libraries.
+
+### D7. Upgrade UI/UX command center, interactive SVG graph, and free-tier Gemini default
+
+- **When:** day 3
+- **Area:** interface, agent setup
+- **Context:** Needed stronger visual hierarchy, instant Dart↔Kotlin snippet comparison, an interactive dependency graph, and a current free-tier default model (`gemini-2.5-flash` deprecated).
+- **Options considered:** Keep minimal flat cards; redesign hero command center + SVG prerequisite/transfer graph + tactile 1–4 level pills + `gemini-3.8-flash` default + scrubbed `.worklog/session-log.md`.
+- **Choice:** Upgraded all four UI views with SVG readiness ring, stacked gap bars, expandable diffs with Copy buttons, interactive SVG graph toggle, expanded RTL tests, and `gemini-3.8-flash` default.
+- **Why:** Makes ProxyGap's transfer-first differentiation visually obvious in seconds and works with Google AI Studio's no-card free tier.
+- **Agent's role:** Agent retrieved `css-layout` guidance, redesigned components, expanded tests, and scrubbed the exported session log.
+- **Commits:** *(tagged `Decision: D7`)*
+- **Looking back:** Visual clarity and interactive graph inspection dramatically improved the demo flow.

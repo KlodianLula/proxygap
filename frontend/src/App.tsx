@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, Compass, Cpu, Layers, Map as MapIcon, Sparkles, User } from 'lucide-react';
+import {
+  AlertTriangle,
+  Compass,
+  Cpu,
+  Layers,
+  Map as MapIcon,
+  Sparkles,
+  User,
+  X,
+} from 'lucide-react';
 import type {
   DeveloperProfile,
   GapAnalysisResult,
@@ -7,6 +16,7 @@ import type {
   PrerequisiteEdge,
   RoadmapResult,
   SkillNode,
+  TransferBridge,
 } from '@proxygap/shared';
 import { api, DEFAULT_PROFILE_ID, type HealthStatus } from './api/client.ts';
 import { DashboardRoadmapView } from './components/DashboardRoadmapView.tsx';
@@ -31,10 +41,12 @@ export function App() {
   const [goals, setGoals] = useState<LearningGoal[]>([]);
   const [allSkills, setAllSkills] = useState<SkillNode[]>([]);
   const [edges, setEdges] = useState<PrerequisiteEdge[]>([]);
+  const [bridges, setBridges] = useState<TransferBridge[]>([]);
   const [gapAnalysis, setGapAnalysis] = useState<GapAnalysisResult | null>(null);
   const [roadmap, setRoadmap] = useState<RoadmapResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [busyStepId, setBusyStepId] = useState<string | null>(null);
 
   const [mentorTarget, setMentorTarget] = useState<{
@@ -51,6 +63,10 @@ export function App() {
     document.title = TAB_TITLES[activeTab];
   }, [activeTab]);
 
+  function notify(msg: string) {
+    setToastMsg(msg);
+  }
+
   const loadAll = useCallback(async () => {
     setErrorMsg(null);
     try {
@@ -65,6 +81,7 @@ export function App() {
       setHealth(h);
       setAllSkills(catalog.skills);
       setEdges(catalog.edges);
+      setBridges(catalog.bridges);
       setProfile(pRes.profile);
       setGoals(gRes.goals);
       setGapAnalysis(gapRes.gapAnalysis);
@@ -90,6 +107,7 @@ export function App() {
       setRoadmap(res.roadmap);
       const gRes = await api.getGoals();
       setGoals(gRes.goals);
+      if (res.diff?.summary) notify(res.diff.summary);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Could not switch goal');
     }
@@ -104,6 +122,7 @@ export function App() {
       setProfile(res.profile);
       setGapAnalysis(res.gapAnalysis);
       setRoadmap(res.roadmap);
+      if (res.diff?.summary) notify(res.diff.summary);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Could not complete step');
     } finally {
@@ -121,6 +140,7 @@ export function App() {
     setRoadmap(res.roadmap);
     const gRes = await api.getGoals();
     setGoals(gRes.goals);
+    if (res.diff?.summary) notify(res.diff.summary);
   }
 
   async function handleRemoveGoalSkill(skillId: number) {
@@ -133,6 +153,7 @@ export function App() {
     setRoadmap(res.roadmap);
     const gRes = await api.getGoals();
     setGoals(gRes.goals);
+    if (res.diff?.summary) notify(res.diff.summary);
   }
 
   async function handleUpsertProfileSkill(
@@ -147,6 +168,7 @@ export function App() {
     setProfile(res.profile);
     setGapAnalysis(res.gapAnalysis);
     setRoadmap(res.roadmap);
+    notify('Profile updated and roadmap recalculated.');
   }
 
   async function handleRemoveProfileSkill(skillId: number) {
@@ -158,6 +180,7 @@ export function App() {
     setProfile(res.profile);
     setGapAnalysis(res.gapAnalysis);
     setRoadmap(res.roadmap);
+    notify('Skill removed from profile and gaps recalculated.');
   }
 
   async function handleCreateCustomSkill(name: string, parentId: number | null) {
@@ -176,11 +199,16 @@ export function App() {
     if (!profile) return;
     const res = await api.updateSettings(profile.id, next);
     setProfile(res.profile);
+    notify(
+      next
+        ? 'Simulated AI Outage ON — deterministic Dart→Kotlin fallback engaged.'
+        : 'Simulated AI Outage OFF.',
+    );
   }
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-600">
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm font-medium text-slate-600">
         Loading ProxyGap Dart → Kotlin workspace...
       </div>
     );
@@ -189,7 +217,7 @@ export function App() {
   if (!profile || !gapAnalysis || !roadmap) {
     return (
       <div className="mx-auto max-w-xl p-8">
-        <div className="rounded-xl border border-rose-200 bg-rose-50 p-5 text-rose-900">
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-rose-900">
           <h1 className="text-lg font-bold">Could not load ProxyGap</h1>
           <p className="mt-1 text-sm">{errorMsg ?? 'Backend API unreachable.'}</p>
         </div>
@@ -201,39 +229,39 @@ export function App() {
   const aiOfflineMode = profile.simulateAiFailure || !(health?.aiConfigured ?? false);
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="border-b border-slate-200 bg-white">
+    <div className="min-h-screen bg-slate-100/70 text-slate-900">
+      <header className="bg-slate-950 text-white shadow-sm">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-600 text-white">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-sky-500 text-white shadow-xs">
               <Compass className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-lg font-extrabold tracking-tight text-slate-900">ProxyGap</h1>
-                <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
+                <h1 className="text-lg font-extrabold tracking-tight text-white">ProxyGap</h1>
+                <span className="rounded-full border border-sky-400/30 bg-sky-500/15 px-2.5 py-0.5 text-xs font-semibold text-sky-300">
                   Dart → Kotlin
                 </span>
               </div>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-400">
                 Built in TypeScript (Node.js) · Transfer-first adaptive learning
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-2">
-              <label htmlFor="active-goal-select" className="text-xs font-semibold text-slate-600">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1">
+              <label htmlFor="active-goal-select" className="text-xs font-semibold text-slate-400">
                 Goal:
               </label>
               <select
                 id="active-goal-select"
                 value={profile.activeGoalId}
                 onChange={(e) => handleSwitchGoal(e.target.value)}
-                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900"
+                className="bg-transparent text-xs font-semibold text-white"
               >
                 {goals.map((g) => (
-                  <option key={g.id} value={g.id}>
+                  <option key={g.id} value={g.id} className="bg-slate-900 text-white">
                     {g.title}
                   </option>
                 ))}
@@ -244,10 +272,10 @@ export function App() {
               type="button"
               onClick={() => handleToggleSimulateFailure(!profile.simulateAiFailure)}
               aria-pressed={profile.simulateAiFailure}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold ${
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
                 aiOfflineMode
-                  ? 'border-amber-300 bg-amber-50 text-amber-900'
-                  : 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                  ? 'border-amber-400/40 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25'
+                  : 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25'
               }`}
             >
               {aiOfflineMode ? (
@@ -258,7 +286,7 @@ export function App() {
               ) : (
                 <>
                   <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
-                  Gemini Live
+                  Gemini Live ({health?.model})
                 </>
               )}
             </button>
@@ -272,7 +300,7 @@ export function App() {
                   skillName: roadmap.upNext?.skillName ?? 'Kotlin Null Safety & Type System',
                 })
               }
-              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-indigo-500"
             >
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
               AI Mentor
@@ -280,38 +308,61 @@ export function App() {
           </div>
         </div>
 
-        <nav aria-label="Primary" className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 sm:px-6">
-          {(
-            [
-              ['roadmap', 'Dashboard & Roadmap', MapIcon],
-              ['gaps', 'Gap Analysis', Layers],
-              ['profile', 'Skill Profile', User],
-              ['extensions', 'Extensions Lab', Sparkles],
-            ] as const
-          ).map(([id, label, Icon]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setActiveTab(id)}
-              aria-current={activeTab === id ? 'page' : undefined}
-              className={`inline-flex items-center gap-1.5 border-b-2 px-4 py-2.5 text-sm font-semibold whitespace-nowrap ${
-                activeTab === id
-                  ? 'border-indigo-600 text-indigo-700'
-                  : 'border-transparent text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Icon className="h-4 w-4" aria-hidden="true" />
-              {label}
-            </button>
-          ))}
+        <nav
+          aria-label="Primary"
+          className="border-t border-slate-800/80 bg-slate-900/70"
+        >
+          <div className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 sm:px-6">
+            {(
+              [
+                ['roadmap', `Dashboard & Roadmap (${roadmap.totalActionableCount})`, MapIcon],
+                ['gaps', `Gap Analysis (${gapAnalysis.totalRequiredSkills})`, Layers],
+                ['profile', `Skill Profile (${profile.skills.length})`, User],
+                ['extensions', 'Extensions Lab', Sparkles],
+              ] as const
+            ).map(([id, label, Icon]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setActiveTab(id)}
+                aria-current={activeTab === id ? 'page' : undefined}
+                className={`inline-flex items-center gap-1.5 border-b-2 px-4 py-2.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                  activeTab === id
+                    ? 'border-sky-400 text-white'
+                    : 'border-transparent text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <Icon className="h-4 w-4" aria-hidden="true" />
+                {label}
+              </button>
+            ))}
+          </div>
         </nav>
       </header>
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+        {toastMsg && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-950"
+          >
+            <span>{toastMsg}</span>
+            <button
+              type="button"
+              aria-label="Dismiss notification"
+              onClick={() => setToastMsg(null)}
+              className="rounded p-0.5 text-emerald-700 hover:bg-emerald-100"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        )}
+
         {errorMsg && (
           <div
             role="alert"
-            className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+            className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
           >
             {errorMsg}
           </div>
@@ -357,8 +408,12 @@ export function App() {
             profileId={profile.id}
             allSkills={allSkills}
             edges={edges}
+            bridges={bridges}
             roadmap={roadmap}
             onQuizCalibrated={loadAll}
+            onOpenMentor={(skillId, skillName) =>
+              setMentorTarget({ open: true, skillId, skillName })
+            }
           />
         )}
       </main>

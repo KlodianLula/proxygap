@@ -1,10 +1,12 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App.tsx';
 import { api } from '../src/api/client.ts';
 
 vi.mock('../src/api/client.ts', async () => {
-  const actual = await vi.importActual<typeof import('../src/api/client.ts')>('../src/api/client.ts');
+  const actual = await vi.importActual<typeof import('../src/api/client.ts')>(
+    '../src/api/client.ts',
+  );
   return {
     ...actual,
     api: {
@@ -17,8 +19,10 @@ vi.mock('../src/api/client.ts', async () => {
       getRoadmap: vi.fn(),
       completeStep: vi.fn(),
       updateGoal: vi.fn(),
+      updateProfileSkills: vi.fn(),
       mentorExplain: vi.fn(),
       updateSettings: vi.fn(),
+      translateDartToKotlin: vi.fn(),
       getQuiz: vi.fn(),
     },
   };
@@ -62,6 +66,16 @@ const baseGoal = {
   ],
 };
 
+const androidGoal = {
+  id: 'goal-kotlin-android',
+  slug: 'kotlin-android-developer',
+  title: 'Kotlin Android Developer',
+  targetStack: 'Kotlin / Android',
+  description: 'Android',
+  isPreset: true,
+  skills: baseGoal.skills,
+};
+
 const baseGap = {
   profileId: 'demo-dart-dev',
   goalId: 'goal-kotlin-dev',
@@ -91,8 +105,8 @@ const baseGap = {
       hoursSaved: 2,
       matchedFromSkillName: 'Dart',
       bridgeSummary: 'Dart null safety maps directly to Kotlin.',
-      dartSnippet: 'String? x',
-      kotlinSnippet: 'val x: String?',
+      dartSnippet: 'final String? x = name ?? "Guest";',
+      kotlinSnippet: 'val x: String? = name ?: "Guest"',
     },
   ],
 };
@@ -154,14 +168,13 @@ const baseRoadmap = {
     unlocked: [],
     reordered: [],
     summary: 'Initial Dart -> Kotlin roadmap: added Kotlin Null Safety & Type System.',
-    timestamp: '2026-12-04T15:00:00Z',
+    timestamp: '2026-12-06T09:00:00Z',
   },
 };
 
 describe('ProxyGap React App', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    // jsdom does not implement HTMLDialogElement.showModal natively
     HTMLDialogElement.prototype.showModal = vi.fn();
     HTMLDialogElement.prototype.close = vi.fn();
 
@@ -170,24 +183,91 @@ describe('ProxyGap React App', () => {
       service: 'proxygap-api',
       stack: 'TypeScript (Node.js)',
       aiConfigured: false,
-      model: 'gemini-2.5-flash',
+      model: 'gemini-3.8-flash',
     });
     vi.mocked(api.getSkillsCatalog).mockResolvedValue({
       skills: [
         { id: 186, name: 'Dart', parentId: null, source: 'taxonomy', domainTag: 'language', baseHours: 4 },
         { id: 80, name: 'Spring Boot', parentId: 56, source: 'taxonomy', domainTag: 'engineering', baseHours: 4 },
+        { id: 110, name: 'Android', parentId: null, source: 'taxonomy', domainTag: 'mobile', baseHours: 6 },
+        { id: 124, name: 'Kotlin', parentId: 110, source: 'taxonomy', domainTag: 'language', baseHours: 4 },
       ],
-      edges: [],
+      edges: [{ skillId: 110, prerequisiteSkillId: 124 }],
       bridges: [],
     });
     vi.mocked(api.getProfile).mockResolvedValue({ profile: baseProfile });
-    vi.mocked(api.getGoals).mockResolvedValue({ goals: [baseGoal] });
+    vi.mocked(api.getGoals).mockResolvedValue({ goals: [baseGoal, androidGoal] });
     vi.mocked(api.getGapAnalysis).mockResolvedValue({ gapAnalysis: baseGap });
     vi.mocked(api.getRoadmap).mockResolvedValue({ roadmap: baseRoadmap });
     vi.mocked(api.getQuiz).mockResolvedValue({ questions: [] });
   });
 
-  it('renders dashboard readiness, navigates to gap analysis, and opens fallback AI mentor', async () => {
+  it('renders hero command center, completes a step, and switches goals with AdaptationDiff', async () => {
+    vi.mocked(api.completeStep).mockResolvedValue({
+      profile: baseProfile,
+      gapAnalysis: { ...baseGap, readinessPercent: 100 },
+      roadmap: {
+        ...baseRoadmap,
+        readinessPercent: 100,
+        completedCount: 1,
+        upNext: null,
+        steps: [{ ...baseRoadmap.steps[0], status: 'completed' }],
+        lastAdaptationDiff: {
+          ...baseRoadmap.lastAdaptationDiff,
+          summary: 'Completed Kotlin Null Safety & Type System.',
+        },
+      },
+      diff: {
+        ...baseRoadmap.lastAdaptationDiff,
+        summary: 'Completed Kotlin Null Safety & Type System.',
+      },
+    });
+
+    vi.mocked(api.updateGoal).mockResolvedValue({
+      profile: { ...baseProfile, activeGoalId: 'goal-kotlin-android' },
+      gapAnalysis: { ...baseGap, goalId: 'goal-kotlin-android', goalTitle: androidGoal.title },
+      roadmap: {
+        ...baseRoadmap,
+        goalId: 'goal-kotlin-android',
+        goalTitle: androidGoal.title,
+        lastAdaptationDiff: {
+          ...baseRoadmap.lastAdaptationDiff,
+          preservedCompleted: ['Kotlin Null Safety & Type System'],
+          summary: 'Goal switched to Kotlin Android Developer: preserved 1 completed.',
+        },
+      },
+      diff: {
+        ...baseRoadmap.lastAdaptationDiff,
+        preservedCompleted: ['Kotlin Null Safety & Type System'],
+        summary: 'Goal switched to Kotlin Android Developer: preserved 1 completed.',
+      },
+    });
+
+    render(<App />);
+
+    expect(await screen.findByText('35%')).toBeInTheDocument();
+    // Up Next quick diff auto-expanded shows Dart vs Kotlin code
+    expect(screen.getByText(/val x: String\? = name \?: "Guest"/i)).toBeInTheDocument();
+
+    // Mark step complete
+    fireEvent.click(screen.getByRole('button', { name: /Mark Complete/i }));
+    await waitFor(() => expect(api.completeStep).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText('100%')).toBeInTheDocument();
+
+    // Switch goal from top bar
+    fireEvent.change(screen.getByLabelText(/Goal:/i), {
+      target: { value: 'goal-kotlin-android' },
+    });
+    await waitFor(() =>
+      expect(api.updateGoal).toHaveBeenCalledWith('demo-dart-dev', {
+        goalId: 'goal-kotlin-android',
+      }),
+    );
+    const matches = await screen.findAllByText(/preserved 1 completed/i);
+    expect(matches.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('supports Gap Matrix filtering/adding, Skill Profile level pills, Extensions graph, and Fallback AI Mentor', async () => {
     vi.mocked(api.mentorExplain).mockResolvedValue({
       mode: 'explain',
       skillId: 5001,
@@ -205,22 +285,62 @@ describe('ProxyGap React App', () => {
         gotchas: ['Avoid !!'],
       },
     });
+    vi.mocked(api.updateProfileSkills).mockResolvedValue({
+      profile: {
+        ...baseProfile,
+        skills: [{ ...baseProfile.skills[0], proficiency: 3 }],
+      },
+      gapAnalysis: baseGap,
+      roadmap: baseRoadmap,
+      diff: null,
+    });
+    vi.mocked(api.translateDartToKotlin).mockResolvedValue({
+      source: 'fallback',
+      degraded: true,
+      fallbackReason: 'Fallback translator',
+      kotlinCode: 'val display = name ?: "Guest"',
+      highlights: [
+        { dartConstruct: '??', kotlinEquivalent: '?:', note: 'Elvis operator' },
+      ],
+    });
 
     render(<App />);
+    await screen.findByText('35%');
 
-    expect(await screen.findByText('35%')).toBeInTheDocument();
-    expect(screen.getByText('2h')).toBeInTheDocument();
-    expect(screen.getByText(/Initial Dart -> Kotlin roadmap/i)).toBeInTheDocument();
-
-    // Navigate to Gap Analysis tab
+    // Gap Analysis tab + filter pills
     fireEvent.click(screen.getByRole('button', { name: /Gap Analysis/i }));
     expect(await screen.findByText(/Dart → Kotlin Skill Gap Matrix/i)).toBeInTheDocument();
+    const gapTable = screen.getByRole('table');
+    fireEvent.click(screen.getByRole('button', { name: /Net-New \(0\)/i }));
+    expect(within(gapTable).queryByText('Kotlin Null Safety & Type System')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /All \(1\)/i }));
+    expect(within(gapTable).getByText('Kotlin Null Safety & Type System')).toBeInTheDocument();
 
-    // Open AI Mentor and verify fallback badge
+    // Skill Profile tab + segmented level button
+    fireEvent.click(screen.getByRole('button', { name: /Skill Profile/i }));
+    expect(await screen.findByText(/Alex \(Dart & Flutter Developer\)/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /3·Adv/i }));
+    await waitFor(() =>
+      expect(api.updateProfileSkills).toHaveBeenCalledWith('demo-dart-dev', {
+        skills: [{ skillId: 186, proficiency: 3, yearsExperience: 3.5 }],
+      }),
+    );
+
+    // Extensions Lab tab + Translator + Graph perspective toggle
+    fireEvent.click(screen.getByRole('button', { name: /Extensions Lab/i }));
+    expect(await screen.findByText(/Interactive Dependency & Transfer Graph/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Raw skills\.json Taxonomy/i }));
+    expect(
+      await screen.findByText(/Why ProxyGap Never Uses skills\.json parent_id/i),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Translate to Kotlin/i }));
+    expect(await screen.findByText(/val display = name \?: "Guest"/i)).toBeInTheDocument();
+
+    // AI Mentor drawer
     fireEvent.click(screen.getByRole('button', { name: /AI Mentor/i }));
     await waitFor(() => {
       expect(screen.getByText(/Resilient Fallback Active/i)).toBeInTheDocument();
     });
-    expect(screen.getByText(/Dart sound null safety maps directly to Kotlin/i)).toBeInTheDocument();
   });
 });

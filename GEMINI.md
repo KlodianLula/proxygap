@@ -30,7 +30,7 @@ Read `AGENTS.md` and `docs/HACKATHON_ANALYSIS.md` before making changes.
 ## Gemini API Usage Rules (Runtime Feature)
 
 - Use the official `@google/genai` SDK on the **backend only** (never call Gemini directly from the browser or expose `GEMINI_API_KEY` to Vite `VITE_*` env vars).
-- Default model: `gemini-2.5-flash` (configurable via `GEMINI_MODEL` env var).
+- Default model: `gemini-3.8-flash` (configurable via `GEMINI_MODEL` env var).
 - Request structured JSON (`responseMimeType: "application/json"`) and validate with Zod before returning to clients.
 - Always route failures (`!GEMINI_API_KEY`, `simulateAiFailure`, network error, timeout, 429, malformed JSON) through the deterministic Dart→Kotlin fallback mentor so the user experience never breaks.
 

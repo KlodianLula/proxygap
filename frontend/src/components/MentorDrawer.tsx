@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { AlertTriangle, CheckCircle2, Cpu, RefreshCw, Sparkles, X } from 'lucide-react';
 import type { MentorMode, MentorResponse } from '@proxygap/shared';
 import { api } from '../api/client.ts';
+import { CodeSnippetCard } from './StatusBadges.tsx';
 
 interface Props {
   open: boolean;
@@ -61,9 +62,6 @@ export function MentorDrawer({
         res = await api.mentorExplain(profileId, skillId, forceRefresh);
       } else if (mode === 'exercise') {
         res = await api.mentorExercise(profileId, skillId, forceRefresh);
-        if (res.data.starterCode && !codeSubmission) {
-          setCodeSubmission(res.data.starterCode);
-        }
       } else if (mode === 'coach') {
         res = await api.mentorCoach(profileId, coachQuestion || undefined);
       } else {
@@ -116,17 +114,17 @@ export function MentorDrawer({
         e.preventDefault();
         onClose();
       }}
-      className="m-0 ml-auto h-full max-h-full w-full max-w-2xl border-l border-slate-200 bg-white p-0 text-slate-900 shadow-2xl"
+      className="mentor-dialog w-full max-w-2xl border-l border-slate-200 bg-white p-0 text-slate-900 shadow-2xl"
     >
       <div className="flex h-full flex-col">
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-slate-200 bg-slate-900 px-5 py-4 text-white">
-          <div>
-            <div className="flex items-center gap-2 text-xs font-medium text-indigo-300">
+        <div className="flex items-start justify-between gap-3 border-b border-slate-800 bg-slate-950 px-5 py-4 text-white">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 text-xs font-semibold text-sky-300">
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
               Contrastive Dart → Kotlin Mentor
             </div>
-            <h1 id="mentor-drawer-title" className="mt-0.5 text-lg font-bold">
+            <h1 id="mentor-drawer-title" className="mt-0.5 truncate text-lg font-bold">
               {skillName}
             </h1>
           </div>
@@ -142,7 +140,7 @@ export function MentorDrawer({
 
         {/* AI Resilience Status + Simulate Outage Toggle */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-5 py-2.5 text-xs">
-          <div className="flex items-center gap-2" role="status" aria-live="polite">
+          <div className="flex min-w-0 flex-wrap items-center gap-2" role="status" aria-live="polite">
             {response?.degraded ? (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 font-semibold text-amber-900">
                 <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
@@ -155,11 +153,11 @@ export function MentorDrawer({
               </span>
             )}
             {response?.fallbackReason && (
-              <span className="text-slate-600">{response.fallbackReason}</span>
+              <span className="truncate text-slate-600">{response.fallbackReason}</span>
             )}
           </div>
 
-          <label className="inline-flex cursor-pointer items-center gap-2 font-medium text-slate-700">
+          <label className="inline-flex shrink-0 cursor-pointer items-center gap-2 font-semibold text-slate-700">
             <input
               type="checkbox"
               checked={simulateAiFailure}
@@ -205,15 +203,15 @@ export function MentorDrawer({
         </div>
 
         {/* Body */}
-        <div className="flex-1 space-y-5 overflow-y-auto p-5">
+        <div className="scroll-region flex-1 space-y-5 p-5">
           {loading && (
-            <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
               Generating Dart-to-Kotlin guidance...
             </div>
           )}
 
           {errorMsg && (
-            <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
+            <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
               {errorMsg}
             </div>
           )}
@@ -224,29 +222,25 @@ export function MentorDrawer({
                 <h2 className="text-xs font-bold uppercase tracking-wider text-indigo-800">
                   Mental Model Anchor (From Your Dart Knowledge)
                 </h2>
-                <p className="mt-1 text-sm text-indigo-950">{response.data.mentalModelAnchor}</p>
+                <p className="mt-1 text-sm leading-relaxed text-indigo-950">
+                  {response.data.mentalModelAnchor}
+                </p>
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="rounded-lg border border-slate-200 bg-slate-950 p-3 text-slate-100">
-                  <div className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-sky-400">
-                    Dart (What You Know)
-                  </div>
-                  <pre className="overflow-x-auto text-xs leading-relaxed">
-                    <code>{response.data.dartCode}</code>
-                  </pre>
-                </div>
-                <div className="rounded-lg border border-slate-200 bg-slate-950 p-3 text-slate-100">
-                  <div className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-400">
-                    Kotlin (Target Idiom)
-                  </div>
-                  <pre className="overflow-x-auto text-xs leading-relaxed">
-                    <code>{response.data.kotlinCode}</code>
-                  </pre>
-                </div>
+                <CodeSnippetCard
+                  label="Dart (What You Know)"
+                  accent="dart"
+                  code={response.data.dartCode}
+                />
+                <CodeSnippetCard
+                  label="Kotlin (Target Idiom)"
+                  accent="kotlin"
+                  code={response.data.kotlinCode}
+                />
               </div>
 
-              <div className="space-y-2 text-sm text-slate-700">
+              <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-sm text-slate-700">
                 <h3 className="font-bold text-slate-900">Key Differences</h3>
                 <p>{response.data.dartComparison}</p>
                 <p>{response.data.kotlinExplanation}</p>
@@ -271,12 +265,11 @@ export function MentorDrawer({
               </div>
 
               {response.data.starterCode && (
-                <div className="rounded-lg bg-slate-950 p-3.5 text-slate-100">
-                  <div className="mb-1 text-xs font-semibold text-indigo-300">Starter Code</div>
-                  <pre className="overflow-x-auto text-xs leading-relaxed">
-                    <code>{response.data.starterCode}</code>
-                  </pre>
-                </div>
+                <CodeSnippetCard
+                  label="Starter Code"
+                  accent="kotlin"
+                  code={response.data.starterCode}
+                />
               )}
 
               {response.data.hint && (
@@ -312,7 +305,10 @@ export function MentorDrawer({
           {activeTab === 'review' && (
             <div className="space-y-4">
               <form onSubmit={handleReviewSubmit} className="space-y-3">
-                <label htmlFor="kotlin-code-review" className="block text-sm font-bold text-slate-900">
+                <label
+                  htmlFor="kotlin-code-review"
+                  className="block text-sm font-bold text-slate-900"
+                >
                   Paste or Write Your Kotlin Solution
                 </label>
                 <p className="text-xs text-slate-600">
@@ -324,8 +320,8 @@ export function MentorDrawer({
                   rows={8}
                   value={codeSubmission}
                   onChange={(e) => setCodeSubmission(e.target.value)}
-                  placeholder="val name = user?.name ?: &quot;Guest&quot;"
-                  className="w-full rounded-lg border border-slate-300 bg-slate-950 p-3 font-mono text-xs text-slate-100"
+                  placeholder='val name = user?.name ?: "Guest"'
+                  className="w-full rounded-xl border border-slate-700 bg-slate-950 p-3.5 font-mono text-xs text-slate-100"
                 />
                 <button
                   type="submit"
