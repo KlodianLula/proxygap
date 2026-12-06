@@ -9,7 +9,7 @@ import type {
   TranslateResult,
 } from '@proxygap/shared';
 import { api, type QuizSubmitResponse } from '../api/client.ts';
-import { CodeSnippetCard } from './StatusBadges.tsx';
+import { AiThinkingPanel, CodeSnippetCard } from './StatusBadges.tsx';
 
 interface Props {
   profileId: string;
@@ -189,11 +189,22 @@ export function ExtensionsView({
                 </span>
               )}
             </div>
-            <CodeSnippetCard
-              label="Kotlin Result"
-              accent="kotlin"
-              code={translation?.kotlinCode ?? '// Click "Translate to Kotlin" to inspect idioms'}
-            />
+            {translating ? (
+              <AiThinkingPanel
+                title="Dart → Kotlin Idiom Translator"
+                steps={[
+                  'Tokenizing Dart syntax & async/null-safety patterns…',
+                  'Mapping constructs to idiomatic Kotlin expressions…',
+                  'Annotating semantic differences…',
+                ]}
+              />
+            ) : (
+              <CodeSnippetCard
+                label="Kotlin Result"
+                accent="kotlin"
+                code={translation?.kotlinCode ?? '// Click "Translate to Kotlin" to inspect idioms'}
+              />
+            )}
             {translation && (
               <ul className="space-y-1">
                 {translation.highlights.map((h, i) => (

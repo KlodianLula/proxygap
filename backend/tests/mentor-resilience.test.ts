@@ -150,4 +150,61 @@ describe('AI Mentor resilience and fallback', () => {
     expect(sanitized).not.toContain(fakeKey);
     expect(sanitized).toContain('[REDACTED_KEY]');
   });
+
+  it('architects a custom project roadmap via Gemini or deterministic fallback', async () => {
+    const okProvider: LlmProvider = {
+      isConfigured: true,
+      async generateJson<T>(_prompt: string, schema: z.ZodType<T>): Promise<T> {
+        return schema.parse({
+          goalTitle: 'Flutter -> Ktor + JWT Backend',
+          rationale: 'Bridges Dart async habits to Ktor, Coroutines, and JWT auth.',
+          skills: [
+            { skillId: 5001, requiredLevel: 3, priorityWeight: 1.5 },
+            { skillId: 5004, requiredLevel: 3, priorityWeight: 1.4 },
+            { skillId: 124, requiredLevel: 3, priorityWeight: 1.5 },
+            { skillId: 5006, requiredLevel: 3, priorityWeight: 1.4 },
+            { skillId: 1203, requiredLevel: 2, priorityWeight: 1.2 }, // JWT from skills.json
+          ],
+        });
+      },
+    };
+
+    ctx = await buildApp({ databasePath: ':memory:', llmProvider: okProvider });
+
+    const liveRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/v1/extensions/architect',
+      payload: {
+        profileId: DEMO_PROFILE_ID,
+        projectBrief: 'Migrate Flutter app to Kotlin Ktor with JWT auth',
+      },
+    });
+    expect(liveRes.statusCode).toBe(200);
+    expect(liveRes.json().architectResult.source).toBe('gemini');
+    expect(liveRes.json().roadmap.steps.some((s: { skillId: number }) => s.skillId === 1203)).toBe(
+      true,
+    );
+
+    // Toggle outage -> fallback keyword mapper still creates custom blueprint at HTTP 200
+    await ctx.app.inject({
+      method: 'PATCH',
+      url: `/api/v1/profiles/${DEMO_PROFILE_ID}/settings`,
+      payload: { simulateAiFailure: true },
+    });
+
+    const fallbackRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/v1/extensions/architect',
+      payload: {
+        profileId: DEMO_PROFILE_ID,
+        projectBrief: 'Build Kotlin Ktor API with PostgreSQL and JWT',
+      },
+    });
+    expect(fallbackRes.statusCode).toBe(200);
+    expect(fallbackRes.json().architectResult.source).toBe('fallback');
+    expect(fallbackRes.json().architectResult.degraded).toBe(true);
+    expect(
+      fallbackRes.json().roadmap.steps.some((s: { skillId: number }) => s.skillId === 14),
+    ).toBe(true);
+  });
 });

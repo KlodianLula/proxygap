@@ -3,15 +3,17 @@ import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import {
+  ArchitectGoalBodySchema,
   QuizSubmitBodySchema,
   TranslateBodySchema,
   type QuizQuestion,
 } from '@proxygap/shared';
 import type { MentorService } from '../ai/mentor-service.js';
 import type { AppDb } from '../db/client.js';
-import { profiles, profileSkills } from '../db/schema.js';
+import { goals, goalSkills, profiles, profileSkills } from '../db/schema.js';
 import {
   computeGapAnalysis,
+  getGoalsWithSkills,
   getProfileRecord,
   recalculateAndPersistRoadmap,
 } from '../services/roadmap-service.js';
@@ -152,6 +154,81 @@ export function registerExtensionRoutes(
         total: results.length,
         results,
         profile: getProfileRecord(db, profileId),
+        gapAnalysis: computeGapAnalysis(db, profileId),
+        roadmap: rec?.roadmap ?? null,
+        diff: rec?.diff ?? null,
+      };
+    },
+  );
+
+  r.post(
+    '/api/v1/extensions/architect',
+    { schema: { body: ArchitectGoalBodySchema } },
+    async (request, reply) => {
+      const { profileId, projectBrief } = request.body;
+      const existing = db.select().from(profiles).where(eq(profiles.id, profileId)).get();
+      if (!existing) {
+        return reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Profile not found' } });
+      }
+
+      const result = await mentorService.architectGoalFromBrief(profileId, projectBrief);
+      const customGoalId = 'goal-ai-custom';
+
+      db.insert(goals)
+        .values({
+          id: customGoalId,
+          slug: 'ai-project-blueprint',
+          title: result.plan.goalTitle,
+          targetStack: 'Kotlin',
+          description: result.plan.rationale,
+          isPreset: 0,
+        })
+        .onConflictDoUpdate({
+          target: goals.id,
+          set: {
+            title: result.plan.goalTitle,
+            description: result.plan.rationale,
+          },
+        })
+        .run();
+
+      db.delete(goalSkills).where(eq(goalSkills.goalId, customGoalId)).run();
+      for (const s of result.plan.skills) {
+        db.insert(goalSkills)
+          .values({
+            goalId: customGoalId,
+            skillId: s.skillId,
+            requiredLevel: s.requiredLevel,
+            priorityWeight: s.priorityWeight,
+            isCustomAdded: 1,
+          })
+          .onConflictDoNothing()
+          .run();
+      }
+
+      db.update(profiles)
+        .set({ activeGoalId: customGoalId, updatedAt: new Date().toISOString() })
+        .where(eq(profiles.id, profileId))
+        .run();
+
+      const rec = recalculateAndPersistRoadmap(
+        db,
+        profileId,
+        `AI Project Blueprint: ${result.plan.goalTitle}`,
+        { preserveCompletedAcrossGoals: true },
+      );
+
+      return {
+        architectResult: {
+          source: result.source,
+          degraded: result.degraded,
+          fallbackReason: result.fallbackReason,
+          goalTitle: result.plan.goalTitle,
+          rationale: result.plan.rationale,
+          selectedSkillCount: result.plan.skills.length,
+        },
+        profile: getProfileRecord(db, profileId),
+        goals: getGoalsWithSkills(db),
         gapAnalysis: computeGapAnalysis(db, profileId),
         roadmap: rec?.roadmap ?? null,
         diff: rec?.diff ?? null,

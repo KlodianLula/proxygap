@@ -23,6 +23,7 @@ vi.mock('../src/api/client.ts', async () => {
       mentorExplain: vi.fn(),
       updateSettings: vi.fn(),
       translateDartToKotlin: vi.fn(),
+      architectGoal: vi.fn(),
       getQuiz: vi.fn(),
     },
   };
@@ -265,6 +266,28 @@ describe('ProxyGap React App', () => {
     );
     const matches = await screen.findAllByText(/preserved 1 completed/i);
     expect(matches.length).toBeGreaterThanOrEqual(1);
+
+    // Generate AI Project Blueprint
+    vi.mocked(api.architectGoal).mockResolvedValue({
+      architectResult: {
+        source: 'gemini',
+        degraded: false,
+        fallbackReason: null,
+        goalTitle: 'Flutter -> Ktor + JWT',
+        rationale: 'Maps Dart skills to Ktor & JWT.',
+        selectedSkillCount: 5,
+      },
+      profile: baseProfile,
+      goals: [baseGoal, androidGoal],
+      gapAnalysis: baseGap,
+      roadmap: baseRoadmap,
+      diff: {
+        ...baseRoadmap.lastAdaptationDiff,
+        summary: 'AI Project Blueprint: Flutter -> Ktor + JWT.',
+      },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Generate AI Roadmap/i }));
+    expect(await screen.findByText(/Flutter -> Ktor \+ JWT:/i)).toBeInTheDocument();
   });
 
   it('supports Gap Matrix filtering/adding, Skill Profile level pills, Extensions graph, and Fallback AI Mentor', async () => {

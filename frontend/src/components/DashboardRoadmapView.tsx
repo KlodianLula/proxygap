@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import {
   ArrowRight,
   CheckCircle2,
@@ -8,29 +8,58 @@ import {
   Lock,
   Play,
   Sparkles,
+  Wand2,
   Zap,
 } from 'lucide-react';
-import type { GapAnalysisResult, RoadmapResult, RoadmapStep } from '@proxygap/shared';
-import { ClassificationBadge, CodeSnippetCard, StepStatusBadge } from './StatusBadges.tsx';
+import type {
+  ArchitectGoalResult,
+  GapAnalysisResult,
+  RoadmapResult,
+  RoadmapStep,
+} from '@proxygap/shared';
+import {
+  AiThinkingPanel,
+  ClassificationBadge,
+  CodeSnippetCard,
+  StepStatusBadge,
+} from './StatusBadges.tsx';
 
 interface Props {
   gapAnalysis: GapAnalysisResult;
   roadmap: RoadmapResult;
   busyStepId: string | null;
+  architectResult: ArchitectGoalResult | null;
+  architectLoading: boolean;
+  onArchitectGoal: (projectBrief: string) => Promise<void>;
   onCompleteStep: (stepId: string) => void;
   onOpenMentor: (skillId: number, skillName: string) => void;
 }
+
+const PROJECT_PRESETS = [
+  'Migrate my Flutter + Firebase app to a Kotlin Ktor backend with Coroutines, JWT auth & PostgreSQL',
+  'Build an offline-first Kotlin Android app with Jetpack Compose, Coroutines & SQLite',
+];
 
 export function DashboardRoadmapView({
   gapAnalysis,
   roadmap,
   busyStepId,
+  architectResult,
+  architectLoading,
+  onArchitectGoal,
   onCompleteStep,
   onOpenMentor,
 }: Props) {
   const [expandedStepId, setExpandedStepId] = useState<string | null>(
     () => roadmap.upNext?.id ?? null,
   );
+  const [projectBrief, setProjectBrief] = useState(PROJECT_PRESETS[0]);
+
+  async function handleArchitectSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (projectBrief.trim().length < 5) return;
+    await onArchitectGoal(projectBrief.trim());
+  }
 
   const waves = Array.from(new Set(roadmap.steps.map((s) => s.wave))).sort((a, b) => a - b);
   const gapItemBySkillId = new Map(gapAnalysis.items.map((item) => [item.skillId, item]));
@@ -229,6 +258,96 @@ export function DashboardRoadmapView({
           </div>
         </div>
       )}
+
+      {/* AI Project Migration Architect */}
+      <section
+        aria-labelledby="ai-architect-heading"
+        className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2
+              id="ai-architect-heading"
+              className="flex items-center gap-2 text-base font-bold text-slate-900"
+            >
+              <Wand2 className="h-4 w-4 text-indigo-600" aria-hidden="true" />
+              AI Project Migration Architect (Goal from Real Project Brief)
+            </h2>
+            <p className="text-xs text-slate-600">
+              Describe any project you want to build in Kotlin—AI selects required skills from{' '}
+              <code>skills.json</code> and ProxyGap&apos;s deterministic engine recalculates your
+              roadmap.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {PROJECT_PRESETS.map((preset, idx) => (
+              <button
+                key={preset}
+                type="button"
+                onClick={() => setProjectBrief(preset)}
+                className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
+              >
+                {idx === 0 ? 'Preset: Flutter → Ktor + JWT' : 'Preset: Compose + Coroutines'}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <form onSubmit={handleArchitectSubmit} className="mt-3 flex flex-col gap-2 sm:flex-row">
+          <label htmlFor="ai-project-brief" className="sr-only">
+            Target Kotlin project brief
+          </label>
+          <input
+            id="ai-project-brief"
+            type="text"
+            minLength={5}
+            maxLength={500}
+            value={projectBrief}
+            onChange={(e) => setProjectBrief(e.target.value)}
+            placeholder="e.g., Migrate my Flutter app to a Kotlin Ktor API with JWT auth..."
+            className="flex-1 rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-sm text-slate-900"
+          />
+          <button
+            type="submit"
+            disabled={architectLoading || projectBrief.trim().length < 5}
+            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700 disabled:opacity-50"
+          >
+            <Sparkles className="h-4 w-4" aria-hidden="true" />
+            {architectLoading ? 'Architecting…' : 'Generate AI Roadmap'}
+          </button>
+        </form>
+
+        {architectLoading && (
+          <div className="mt-4">
+            <AiThinkingPanel
+              title="AI Project Architect"
+              steps={[
+                'Parsing your target Kotlin project requirements…',
+                'Mapping 107 skills.json + Kotlin nodes with Zod validation…',
+                'Running deterministic Dart transfer credit & topological sort…',
+              ]}
+            />
+          </div>
+        )}
+
+        {!architectLoading && architectResult && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs">
+            <div className="text-slate-700">
+              <strong className="text-slate-900">{architectResult.goalTitle}:</strong>{' '}
+              {architectResult.rationale} ({architectResult.selectedSkillCount} skills mapped)
+            </div>
+            <span
+              className={`shrink-0 rounded-full px-2.5 py-0.5 font-semibold ${
+                architectResult.degraded
+                  ? 'bg-amber-100 text-amber-800'
+                  : 'bg-emerald-100 text-emerald-800'
+              }`}
+            >
+              {architectResult.degraded ? 'Fallback Mapper' : 'Gemini Live'}
+            </span>
+          </div>
+        )}
+      </section>
 
       {/* Prerequisite-Ordered Wave Timeline */}
       <section aria-labelledby="roadmap-waves-heading" className="space-y-4">

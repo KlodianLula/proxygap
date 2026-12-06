@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import type {
+  ArchitectGoalResult,
   DeveloperProfile,
   GapAnalysisResult,
   LearningGoal,
@@ -49,6 +50,8 @@ export function App() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [busyStepId, setBusyStepId] = useState<string | null>(null);
+  const [architectLoading, setArchitectLoading] = useState(false);
+  const [architectResult, setArchitectResult] = useState<ArchitectGoalResult | null>(null);
 
   const [mentorTarget, setMentorTarget] = useState<{
     open: boolean;
@@ -214,13 +217,38 @@ export function App() {
     setGoals(res.goals);
     setGapAnalysis(res.gapAnalysis);
     setRoadmap(res.roadmap);
+    setArchitectResult(null);
     notify('Demo workspace reset to initial Dart → Kotlin state.');
+  }
+
+  async function handleArchitectGoal(projectBrief: string) {
+    if (!profile) return;
+    setArchitectLoading(true);
+    setErrorMsg(null);
+    try {
+      const res = await api.architectGoal(profile.id, projectBrief);
+      setProfile(res.profile);
+      setGoals(res.goals);
+      setGapAnalysis(res.gapAnalysis);
+      setRoadmap(res.roadmap);
+      setArchitectResult(res.architectResult);
+      if (res.diff?.summary) notify(res.diff.summary);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Could not generate AI project roadmap');
+    } finally {
+      setArchitectLoading(false);
+    }
   }
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm font-medium text-slate-600">
-        Loading ProxyGap Dart → Kotlin workspace...
+      <div className="min-h-screen bg-slate-100/70">
+        <div className="h-24 bg-slate-950" />
+        <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
+          <div className="h-44 animate-pulse rounded-2xl bg-slate-900/90" />
+          <div className="h-24 animate-pulse rounded-2xl bg-white shadow-xs" />
+          <div className="h-56 animate-pulse rounded-2xl bg-white shadow-xs" />
+        </div>
       </div>
     );
   }
@@ -394,6 +422,9 @@ export function App() {
             gapAnalysis={gapAnalysis}
             roadmap={roadmap}
             busyStepId={busyStepId}
+            architectResult={architectResult}
+            architectLoading={architectLoading}
+            onArchitectGoal={handleArchitectGoal}
             onCompleteStep={handleCompleteStep}
             onOpenMentor={(skillId, skillName) =>
               setMentorTarget({ open: true, skillId, skillName })

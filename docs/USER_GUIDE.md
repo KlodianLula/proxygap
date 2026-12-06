@@ -38,6 +38,7 @@ Open **`http://localhost:5173`**. All 5 core capabilities and all 3 extensions w
 
 ### Tab 1 — Dashboard & Roadmap
 - **Transition Command Center:** Displays your **Kotlin Readiness %** gauge, **hours saved via Dart transfer credit**, remaining study hours, and the **Up Next** recommended step.
+- **AI Project Migration Architect:** Describe any target Kotlin project (or click a 1-click preset like **Preset: Flutter → Ktor + JWT**) and click **Generate AI Roadmap**. While Gemini thinks, an animated pipeline indicator runs, then maps your brief onto `skills.json` + Kotlin nodes and updates your roadmap deterministically (with offline keyword fallback if Gemini is unavailable).
 - **Prerequisite-Ordered Waves:** Learning steps are grouped into topological dependency waves (e.g., *Kotlin Null Safety* → *Data/Sealed Classes & Extensions* → *Coroutines & Flow* → *Ktor / Android*).
 - **Quick Diff:** Expand **Quick Diff** on any transferable step to compare Dart and Kotlin syntax side-by-side and copy snippets in one click.
 - **Mark Done / Mark Complete:** Marks a step finished, increments your skill proficiency, unlocks dependent Wave 2/3 steps, and updates **Up Next**.

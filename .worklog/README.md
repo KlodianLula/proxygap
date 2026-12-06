@@ -17,7 +17,7 @@ Every decision must be traceable in your commits:
 | Interface (API, CLI, UI, other) | Web UI (React + Vite + Tailwind) + REST API |
 | Coding agent(s) and model(s) | Antigravity (Gemini) |
 | LLM used in the agent feature | Gemini API (`gemini-3.8-flash`) with deterministic offline fallback |
-| Extensions built, if any | Dart↔Kotlin Idiom Translator, Category-vs-Prerequisite Graph, 3-Q Calibration Micro-Quiz |
+| Extensions built, if any | AI Project Migration Architect, Dart↔Kotlin Idiom Translator, Dependency Graph, 3-Q Micro-Quiz |
 
 ## Decisions
 
@@ -114,5 +114,16 @@ Every decision must be traceable in your commits:
 - **Choice:** Shipped all four fixes alongside automated tests for `// TODO` rejection and profile reset.
 - **Why:** Ensures reliable local startup for judges, accurate offline code reviews, one-click demo resets, and clear feature documentation.
 - **Agent's role:** Agent inspected Chrome DevTools video recordings, identified and fixed the bugs, and verified with `npm run build && npm test`.
-- **Commits:** *(tagged `Decision: D8`)*
+- **Commits:** `310076d`
 - **Looking back:** Live browser recordings caught subtle UX and heuristic bugs unit mocks alone missed.
+
+### D9. Add AI Project Migration Architect, animated loading states, and code-review presets
+
+- **When:** day 3
+- **Area:** agent setup, interface
+- **Context:** Needed a standout AI project-goal capability (per `README.md`: "a role, a project or a new stack"), smooth animated loading telemetry while Gemini responds, and 1-click code review presets for demo reliability.
+- **Options considered:** Static loading text; shared `AiThinkingPanel` shimmer + `POST /api/v1/extensions/architect` (Gemini + deterministic keyword fallback) + Mentor code-review presets.
+- **Choice:** Built AI Project Architect (grounded strictly in `skills.json` + Kotlin catalog IDs via Zod) feeding deterministic `gap-engine`/`path-engine`, plus `AiThinkingPanel` and review presets.
+- **Why:** Combines natural-language AI project scoping with explainable deterministic roadmaps and engaging visual loading feedback.
+- **Agent's role:** Agent implemented `/extensions/architect`, shared `AiThinkingPanel`, UI presets, and unit/integration tests.
+- **Commits:** *(tagged `Decision: D9`)*

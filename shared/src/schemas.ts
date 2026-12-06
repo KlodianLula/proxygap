@@ -306,3 +306,18 @@ export const QuizSubmitBodySchema = z.object({
     }),
   ),
 });
+
+export const ArchitectGoalBodySchema = z.object({
+  profileId: z.string().min(1).default('demo-dart-dev'),
+  projectBrief: z.string().trim().min(5).max(500),
+});
+
+export const ArchitectGoalResultSchema = z.object({
+  source: z.enum(['gemini', 'fallback']),
+  degraded: z.boolean(),
+  fallbackReason: z.string().nullable(),
+  goalTitle: z.string(),
+  rationale: z.string(),
+  selectedSkillCount: z.number().int(),
+});
+export type ArchitectGoalResult = z.infer<typeof ArchitectGoalResultSchema>;

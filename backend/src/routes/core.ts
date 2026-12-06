@@ -423,6 +423,7 @@ export function registerCoreRoutes(
         return reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Profile not found' } });
       }
       db.delete(profiles).where(eq(profiles.id, id)).run();
+      db.delete(goals).where(eq(goals.id, 'goal-ai-custom')).run();
       db.delete(goalSkills).where(eq(goalSkills.isCustomAdded, 1)).run();
       seedDatabase(db);
       db.update(profiles)

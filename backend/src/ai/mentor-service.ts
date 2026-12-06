@@ -16,6 +16,7 @@ import {
   getGoalById,
   getProfileRecord,
   getRoadmap,
+  loadDomainCatalog,
 } from '../services/roadmap-service.js';
 import { sanitizeErrorMessage } from '../config/env.js';
 import type { LlmProvider } from './gemini-client.js';
@@ -24,6 +25,76 @@ const TranslateLlmSchema = TranslateResultSchema.pick({
   kotlinCode: true,
   highlights: true,
 });
+
+const ArchitectLlmSchema = z.object({
+  goalTitle: z.string().min(3).max(80),
+  rationale: z.string().min(10).max(400),
+  skills: z
+    .array(
+      z.object({
+        skillId: z.number().int(),
+        requiredLevel: z.number().int().min(1).max(4),
+        priorityWeight: z.number().min(0.5).max(2.5).default(1.2),
+      }),
+    )
+    .min(3)
+    .max(10),
+});
+
+function deterministicArchitectPlan(
+  projectBrief: string,
+  validIds: Set<number>,
+): z.infer<typeof ArchitectLlmSchema> {
+  const b = projectBrief.toLowerCase();
+  const picked = new Map<number, { requiredLevel: number; priorityWeight: number }>();
+  const add = (id: number, lvl: number, weight: number) => {
+    if (validIds.has(id) && !picked.has(id)) {
+      picked.set(id, { requiredLevel: lvl, priorityWeight: weight });
+    }
+  };
+
+  // Core Kotlin foundations always anchor the migration
+  add(5001, 3, 1.5);
+  add(5002, 3, 1.4);
+  add(5004, 3, 1.4);
+  add(124, 3, 1.5);
+
+  if (/ktor|backend|api|server|micro|rest|websocket/.test(b)) {
+    add(5005, 2, 1.1);
+    add(5006, 3, 1.4);
+    add(377, 3, 1.0);
+  }
+  if (/android|compose|mobile|ui|app/.test(b)) {
+    add(5003, 3, 1.3);
+    add(5007, 3, 1.4);
+    add(110, 3, 1.3);
+  }
+  if (/firebase|auth|jwt|token/.test(b)) {
+    if (/jwt|auth|token/.test(b)) add(1203, 2, 1.2);
+    if (/firebase/.test(b)) add(139, 2, 1.0);
+  }
+  if (/postgres|sql|sqlite|db|database/.test(b)) {
+    if (/postgres/.test(b)) add(14, 2, 1.2);
+    else add(277, 2, 1.1);
+  }
+  if (/spring/.test(b)) add(80, 3, 1.3);
+  if (/docker/.test(b)) add(13, 2, 1.1);
+  if (/ai|llm|rag/.test(b)) {
+    add(1574, 2, 1.2);
+  }
+
+  return {
+    goalTitle:
+      projectBrief.length > 48 ? `Custom: ${projectBrief.slice(0, 45).trim()}…` : `Custom: ${projectBrief}`,
+    rationale:
+      'Mapped your project brief onto core Kotlin language bridges plus domain-specific target skills from skills.json.',
+    skills: Array.from(picked.entries()).map(([skillId, cfg]) => ({
+      skillId,
+      requiredLevel: cfg.requiredLevel,
+      priorityWeight: cfg.priorityWeight,
+    })),
+  };
+}
 
 function evaluateKotlinSubmissionOffline(
   skillId: number,
@@ -397,6 +468,83 @@ export class MentorService {
       return {
         ...fallback,
         fallbackReason: `Gemini unavailable (${sanitizeErrorMessage(err)}) — deterministic translator used.`,
+      };
+    }
+  }
+
+  async architectGoalFromBrief(
+    profileId: string,
+    projectBrief: string,
+  ): Promise<{
+    source: 'gemini' | 'fallback';
+    degraded: boolean;
+    fallbackReason: string | null;
+    plan: z.infer<typeof ArchitectLlmSchema>;
+  }> {
+    const profile = getProfileRecord(this.db, profileId);
+    const { skillsList, skillsById } = loadDomainCatalog(this.db);
+    const validIds = new Set(skillsById.keys());
+    const fallbackPlan = deterministicArchitectPlan(projectBrief, validIds);
+
+    if (profile?.simulateAiFailure) {
+      return {
+        source: 'fallback',
+        degraded: true,
+        fallbackReason:
+          'Simulated AI outage active — deterministic project skill mapper engaged.',
+        plan: fallbackPlan,
+      };
+    }
+
+    if (!this.llm.isConfigured) {
+      return {
+        source: 'fallback',
+        degraded: true,
+        fallbackReason: 'GEMINI_API_KEY not set — deterministic project skill mapper engaged.',
+        plan: fallbackPlan,
+      };
+    }
+
+    const catalogSummary = skillsList.map((s) => `${s.id}:${s.name}`).join(', ');
+    const userSkills =
+      profile?.skills.map((s) => `${s.skillName} (Lv ${s.proficiency})`).join(', ') ?? 'Dart';
+
+    const prompt = [
+      'You are ProxyGap AI Project Architect helping a developer transition into Kotlin.',
+      `Developer current skills: ${userSkills}.`,
+      `Target project/role brief: "${projectBrief}".`,
+      `Available skill catalog (id:name): ${catalogSummary}.`,
+      'Select 5 to 8 skill IDs strictly from the catalog above needed to build this project in Kotlin (always include core Kotlin foundations such as 5001, 5004, 124 when relevant).',
+      'Return ONLY valid JSON: { "goalTitle": string, "rationale": string (max 2 sentences explaining why these skills fit the transition), "skills": [{ "skillId": number, "requiredLevel": 1|2|3|4, "priorityWeight": number }] }',
+    ].join('\n\n');
+
+    try {
+      const llmPlan = await this.llm.generateJson(prompt, ArchitectLlmSchema);
+      const validSkills = llmPlan.skills
+        .filter((s) => validIds.has(s.skillId))
+        .map((s) => ({
+          skillId: s.skillId,
+          requiredLevel: s.requiredLevel,
+          priorityWeight: s.priorityWeight ?? 1.2,
+        }));
+      if (validSkills.length < 3) {
+        throw new Error('Gemini returned fewer than 3 valid catalog skill IDs');
+      }
+      return {
+        source: 'gemini',
+        degraded: false,
+        fallbackReason: null,
+        plan: {
+          ...llmPlan,
+          skills: validSkills,
+        },
+      };
+    } catch (err) {
+      return {
+        source: 'fallback',
+        degraded: true,
+        fallbackReason: `Gemini unavailable (${sanitizeErrorMessage(err)}) — deterministic mapper used.`,
+        plan: fallbackPlan,
       };
     }
   }

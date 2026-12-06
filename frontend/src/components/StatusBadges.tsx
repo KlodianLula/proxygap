@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Check, Copy } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Check, Copy, Sparkles } from 'lucide-react';
 import type { GapClassification, StepStatus } from '@proxygap/shared';
 
 export const PROFICIENCY_LABELS: Record<number, string> = {
@@ -128,6 +128,68 @@ export function CodeSnippetCard({
       <pre className="overflow-x-auto font-mono text-xs leading-relaxed">
         <code>{code}</code>
       </pre>
+    </div>
+  );
+}
+
+const DEFAULT_AI_STEPS = [
+  'Scanning your existing Dart & Flutter skill graph…',
+  'Calculating transferable concepts vs. net-new gaps…',
+  'Validating structured Kotlin output with Zod…',
+];
+
+export function AiThinkingPanel({
+  title = 'Gemini AI Thinking',
+  steps = DEFAULT_AI_STEPS,
+}: {
+  title?: string;
+  steps?: string[];
+}) {
+  const [stepIndex, setStepIndex] = useState(0);
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      setStepIndex((prev) => (prev + 1) % steps.length);
+    }, 850);
+    return () => clearInterval(id);
+  }, [steps.length]);
+
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="overflow-clip rounded-2xl border border-indigo-400/30 bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 p-5 text-white shadow-md"
+    >
+      <div className="flex items-center gap-3">
+        <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-500/20 text-sky-300">
+          <span className="absolute inset-0 animate-ping rounded-xl bg-indigo-400/20" />
+          <Sparkles className="relative h-4 w-4 animate-pulse" aria-hidden="true" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="text-xs font-bold uppercase tracking-wider text-sky-300">{title}</div>
+          <p className="mt-0.5 truncate text-sm font-medium text-white">{steps[stepIndex]}</p>
+        </div>
+      </div>
+
+      {/* Step indicators + shimmer skeleton */}
+      <div className="mt-4 space-y-2.5">
+        <div className="grid grid-cols-3 gap-2">
+          {steps.map((label, idx) => (
+            <div
+              key={label}
+              className={`h-1.5 rounded-full transition-all duration-300 ${
+                idx <= stepIndex
+                  ? 'bg-gradient-to-r from-sky-400 to-indigo-400'
+                  : 'bg-slate-800'
+              }`}
+            />
+          ))}
+        </div>
+        <div className="space-y-2 pt-1">
+          <div className="h-3 w-4/5 animate-pulse rounded-full bg-white/10" />
+          <div className="h-3 w-3/5 animate-pulse rounded-full bg-white/10" />
+        </div>
+      </div>
     </div>
   );
 }

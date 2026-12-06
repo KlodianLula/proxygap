@@ -2,7 +2,26 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { AlertTriangle, CheckCircle2, Cpu, RefreshCw, Sparkles, X } from 'lucide-react';
 import type { MentorMode, MentorResponse } from '@proxygap/shared';
 import { api } from '../api/client.ts';
-import { CodeSnippetCard } from './StatusBadges.tsx';
+import { AiThinkingPanel, CodeSnippetCard } from './StatusBadges.tsx';
+
+function getReviewDemoPresets(skillId: number): { dartHabit: string; idiomatic: string } {
+  if (skillId === 5004) {
+    return {
+      dartHabit: `Future<Pair<String, String>> fetchPair() async {\n  final a = await loadProfile();\n  return Pair(a, 'ok');\n}`,
+      idiomatic: `suspend fun fetchPair(): Pair<String, String> = coroutineScope {\n  val profile = async { loadProfile() }\n  val roadmap = async { loadRoadmap() }\n  profile.await() to roadmap.await()\n}`,
+    };
+  }
+  if (skillId === 5005) {
+    return {
+      dartHabit: `dependencies {\n  // TODO\n}`,
+      idiomatic: `dependencies {\n  implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")\n  testImplementation(kotlin("test"))\n}`,
+    };
+  }
+  return {
+    dartHabit: `fun safeUpperName(name: String?): String {\n  final cleaned = name?.trim();\n  return cleaned ?? "ANONYMOUS";\n}`,
+    idiomatic: `fun safeUpperName(name: String?): String {\n  val cleaned = name?.trim()?.takeIf { it.isNotEmpty() }\n  return cleaned?.uppercase() ?: "ANONYMOUS"\n}`,
+  };
+}
 
 interface Props {
   open: boolean;
@@ -206,9 +225,14 @@ export function MentorDrawer({
         {/* Body */}
         <div className="scroll-region flex-1 space-y-5 p-5">
           {loading && (
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
-              Generating Dart-to-Kotlin guidance...
-            </div>
+            <AiThinkingPanel
+              title="Contrastive AI Mentor"
+              steps={[
+                `Comparing ${skillName} against your Dart background…`,
+                'Synthesizing side-by-side idiomatic Kotlin snippets…',
+                'Checking Dart-habit pitfalls & structured JSON schema…',
+              ]}
+            />
           )}
 
           {errorMsg && (
@@ -306,12 +330,30 @@ export function MentorDrawer({
           {activeTab === 'review' && (
             <div className="space-y-4">
               <form onSubmit={handleReviewSubmit} className="space-y-3">
-                <label
-                  htmlFor="kotlin-code-review"
-                  className="block text-sm font-bold text-slate-900"
-                >
-                  Paste or Write Your Kotlin Solution
-                </label>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label
+                    htmlFor="kotlin-code-review"
+                    className="block text-sm font-bold text-slate-900"
+                  >
+                    Paste or Write Your Kotlin Solution
+                  </label>
+                  <div className="flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setCodeSubmission(getReviewDemoPresets(skillId).dartHabit)}
+                      className="rounded-md border border-amber-300 bg-amber-50 px-2 py-1 text-[11px] font-semibold text-amber-900 hover:bg-amber-100"
+                    >
+                      Try Dart-Habit Attempt
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCodeSubmission(getReviewDemoPresets(skillId).idiomatic)}
+                      className="rounded-md border border-emerald-300 bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-900 hover:bg-emerald-100"
+                    >
+                      Try Idiomatic Kotlin
+                    </button>
+                  </div>
+                </div>
                 <p className="text-xs text-slate-600">
                   {response?.data.exercisePrompt ??
                     `Write an idiomatic Kotlin snippet for ${skillName}.`}

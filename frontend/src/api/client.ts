@@ -1,5 +1,6 @@
 import type {
   AdaptationDiff,
+  ArchitectGoalResult,
   CreateCustomSkillBody,
   DeveloperProfile,
   GapAnalysisResult,
@@ -201,6 +202,21 @@ export const api = {
     return requestJson<QuizSubmitResponse>('/api/v1/extensions/quiz/submit', {
       method: 'POST',
       body: JSON.stringify({ profileId, answers }),
+    });
+  },
+
+  architectGoal(
+    profileId: string,
+    projectBrief: string,
+  ): Promise<
+    MutationSyncResponse & {
+      architectResult: ArchitectGoalResult;
+      goals: LearningGoal[];
+    }
+  > {
+    return requestJson('/api/v1/extensions/architect', {
+      method: 'POST',
+      body: JSON.stringify({ profileId, projectBrief }),
     });
   },
 };
