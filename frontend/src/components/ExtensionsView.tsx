@@ -392,6 +392,24 @@ export function ExtensionsView({
                   );
                 })}
               </svg>
+              <div className="mt-2.5 flex flex-wrap gap-4 px-1 text-[11px] text-slate-300">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-0.5 w-4 border-t-2 border-dashed border-sky-400" />
+                  Dart Transfer Bridge
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-0.5 w-4 bg-indigo-400" />
+                  Prerequisite Edge
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-sm bg-emerald-700 ring-1 ring-emerald-400" />
+                  Completed
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-sm bg-indigo-900 ring-2 ring-yellow-400" />
+                  Selected Node
+                </span>
+              </div>
             </div>
 
             <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50 p-4 lg:col-span-3">

@@ -4,6 +4,20 @@ import type { MentorMode, MentorResponse } from '@proxygap/shared';
 import { api } from '../api/client.ts';
 import { AiThinkingPanel, CodeSnippetCard } from './StatusBadges.tsx';
 
+const BUGGY_CART_PRESET = `data class CartItem(val name: String, val price: Double, val discount: Double?)
+
+fun calculateTotal(items: List<CartItem>): Double {
+    var total = 0.0
+    for (i in 0..items.size) {
+        val item = items[i]
+        val finalPrice = item.price - (item.discount ?: 0.0)
+        if (finalPrice > 0) {
+            total += finalPrice
+        }
+    }
+    return total
+}`;
+
 function getReviewDemoPresets(skillId: number): { dartHabit: string; idiomatic: string } {
   if (skillId === 5004) {
     return {
@@ -338,6 +352,13 @@ export function MentorDrawer({
                     Paste or Write Your Kotlin Solution
                   </label>
                   <div className="flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setCodeSubmission(BUGGY_CART_PRESET)}
+                      className="rounded-md border border-rose-300 bg-rose-50 px-2 py-1 text-[11px] font-semibold text-rose-900 hover:bg-rose-100"
+                    >
+                      Try Buggy CartItem (0..size)
+                    </button>
                     <button
                       type="button"
                       onClick={() => setCodeSubmission(getReviewDemoPresets(skillId).dartHabit)}

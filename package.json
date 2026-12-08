@@ -9,10 +9,13 @@
     "frontend"
   ],
   "scripts": {
+    "predev": "npm run build --workspace=shared",
     "dev": "concurrently -n API,WEB -c cyan,magenta \"npm run dev --workspace=backend\" \"npm run dev --workspace=frontend\"",
     "build": "npm run build --workspace=shared && npm run build --workspace=backend && npm run build --workspace=frontend",
     "start": "npm run start --workspace=backend",
+    "pretypecheck": "npm run build --workspace=shared",
     "typecheck": "npm run typecheck --workspace=shared && npm run typecheck --workspace=backend && npm run typecheck --workspace=frontend",
+    "pretest": "npm run build --workspace=shared",
     "test": "npm run test --workspace=shared && npm run test --workspace=backend && npm run test --workspace=frontend",
     "format": "prettier --write \"shared/src/**/*.ts\" \"backend/src/**/*.ts\" \"backend/tests/**/*.ts\" \"frontend/src/**/*.{ts,tsx}\" \"frontend/tests/**/*.{ts,tsx}\"",
     "format:check": "prettier --check \"shared/src/**/*.ts\" \"backend/src/**/*.ts\" \"backend/tests/**/*.ts\" \"frontend/src/**/*.{ts,tsx}\" \"frontend/tests/**/*.{ts,tsx}\""

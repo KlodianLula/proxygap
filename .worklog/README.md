@@ -126,4 +126,17 @@ Every decision must be traceable in your commits:
 - **Choice:** Built AI Project Architect (grounded strictly in `skills.json` + Kotlin catalog IDs via Zod) feeding deterministic `gap-engine`/`path-engine`, plus `AiThinkingPanel` and review presets.
 - **Why:** Combines natural-language AI project scoping with explainable deterministic roadmaps and engaging visual loading feedback.
 - **Agent's role:** Agent implemented `/extensions/architect`, shared `AiThinkingPanel`, UI presets, and unit/integration tests.
-- **Commits:** *(tagged `Decision: D9`)*
+- **Commits:** `fd5ed8a`, `252668b`, `0c25fec`
+- **Looking back:** Adding rubric-driven `StructuredReview` and 1-click presets made both live Gemini and offline code reviews far clearer.
+
+### D10. Add predev/pretest shared build hooks and final UX/submission audit
+
+- **When:** day 5
+- **Area:** tooling, interface
+- **Context:** Fresh-clone judges running `npm install && npm run dev` (or `npm test`) directly would fail if `@proxygap/shared` had not been built into `dist/` yet; also needed a 1-click buggy `CartItem` review preset and SVG graph legend.
+- **Options considered:** Document manual `npm run build` first; add `predev`/`pretest`/`pretypecheck` lifecycle hooks at root `package.json`.
+- **Choice:** Added `predev`/`pretest`/`pretypecheck` hooks building `@proxygap/shared` automatically, added `Try Buggy CartItem (0..size)` preset and SVG legend, and refreshed scrubbed `.worklog/session-log.md`.
+- **Why:** Guarantees zero-friction startup from a clean clone and makes the interactive graph and code review audit effortless to demo.
+- **Agent's role:** Agent audited fresh-clone lifecycle, secret/path hygiene, and commit trailers before final video recording.
+- **Commits:** *(tagged `Decision: D10`)*
+- **Looking back:** Automating workspace build preconditions eliminates setup surprises for reviewers.
